@@ -213,7 +213,48 @@ Decisões de implementação: PDF do USG reaproveita o estilo do PDF de microsco
 
 ## Ideias futuras (ainda sem fase definida)
 
-- [ ] **Outros tipos de laudo além de USG** — a Sprint USG-Web cria a base (`report_type` + `content JSONB` + trava por plataforma); novos tipos reaproveitam essa estrutura. Lista e prioridade ainda a definir.
+Lista atualizada em 30/11/2026. Sem ordem de prioridade nem prazo; o escopo de cada item é confirmado antes de começar.
+
+### Novos tipos de laudo
+
+- [ ] **Colposcopia** — novo `report_type`, reaproveitando a base do USG (`report_type` + `content JSONB`).
+- [ ] **Outros tipos de laudo** — lista e prioridade ainda a definir.
+
+### Microscopia mais completa
+
+- [ ] **Score de Dong (vaginite aeróbia)** — lactobacilos (graus I, IIa, IIb, III), leucócitos, flora acessória, células parabasais e itens clínicos; sugerir os itens a partir do que já foi preenchido na ficha.
+- [ ] **Critérios de Cibley e Cibley (vaginose citolítica)** — critérios lidos da própria ficha (pH, lactobacilos, citólise, ausência de fungos e de outros patógenos, leucócitos, corrimento).
+- [ ] **Achados detalhados** — adequação da amostra; tipos celulares (superficiais, intermediárias, parabasais); citólise; flora acessória (tipo e quantidade); leucócitos; elementos fúngicos (blastoconídeos, hifas, pseudo-hifas); tricomonas, hemácias, espermatozoides, leptothrix. Texto da avaliação gerado automaticamente, em tópicos ou corrido.
+- [ ] **Contexto clínico** — queixa, local da coleta (consultório ou autocoleta) e contexto hormonal (fase do ciclo, gestação, lactação, menopausa, uso de hormônio).
+- [ ] **Atalhos de conclusão** — flora I–III, vaginose bacteriana, vaginite aeróbia, candidíase, vaginose citolítica, vaginite atrófica, tricomoníase.
+- [ ] **Fotos dos campos (Gram) no laudo.**
+- [ ] **Referências bibliográficas dos escores dentro do app** (Nugent, Amsel, Dong, Cibley).
+
+### Personalização do laudo
+
+- [ ] **Aba de personalização** — papel timbrado configurável: arte, paleta de cores, logo, layout do cabeçalho e do rodapé.
+- [ ] **Redes sociais no laudo** — Instagram, WhatsApp, site e endereço no rodapé do PDF.
+- [ ] **Frases prontas** — condutas, sugestões e notas salvas no perfil do médico para reaproveitar (sem dado de paciente).
+
+### Assinatura digital ICP-Brasil
+
+- [ ] **Assinar o laudo com o certificado do próprio médico.**
+  - Base legal: a Resolução CFM 2.299/2021 exige assinatura ICP-Brasil (NGS2) em documento médico emitido eletronicamente, verificável no validador do ITI. Laudo impresso e assinado à mão continua válido; a assinatura digital resolve o caso do PDF enviado direto à paciente.
+  - Certificado: em nuvem (BirdID, VIDaaS, SafeID, NeoID, RemoteID), pela API padrão do ITI para prestadores de serviço de confiança (OAuth2 + PKCE). A1 e A3 ficam de fora (chave do médico no servidor / exige programa instalado).
+  - Formato: PDF assinado em PAdES. Só o hash do documento vai para o provedor.
+  - Implementação: Edge Function de assinatura (credenciais dos provedores ficam no servidor); PDF final gerado uma vez e salvo no Storage; laudo assinado fica travado (editar = nova versão + nova assinatura, com `audit_log`); selo e QR/link de verificação no PDF.
+  - Antes de começar: credenciamento como integrador nos provedores (ambiente de homologação) e confirmação jurídica do enquadramento dos laudos de microscopia e USG.
+
+### Negócio
+
+- [ ] **Plano para empresas** — clínica contrata e libera acesso aos médicos dela: conta da organização, convite e remoção de médicos, cobrança por assento, laudos continuam de cada médico (RLS).
+- [ ] **Aba educacional MicroLaudo** — conteúdo de apoio (escores, critérios, imagens de referência) dentro do app.
+- [ ] **Preparar o MicroLaudo para uma possível venda** — documentação técnica e de arquitetura em dia, contas, domínios, marca e contratos em nome da IGARATECH, métricas de uso e receita organizadas.
+
+### Infraestrutura
+
+- [ ] **E-mails com CSS** — e-mails transacionais (confirmação, recuperação de senha, cobrança) com layout estilizado, não só HTML simples.
+- [ ] **Deploy automático das Edge Functions** — hoje o merge no `master` não publica as funções; o deploy é manual (`npx supabase functions deploy`). Avaliar um GitHub Action que publica as funções alteradas depois do merge.
 
 ---
 
