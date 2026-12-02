@@ -3,6 +3,7 @@ import { validateCrm } from '@/lib/validation';
 
 import { supabase } from './supabase';
 
+import type { SocialLinks } from '@/lib/socialLinks';
 import type { DoctorRow } from '@/types/database';
 
 export type ProfileUpdateInput = {
@@ -17,6 +18,7 @@ export type ProfileUpdateInput = {
   default_reference?: string;
   logo_url?: string | null;
   signature_url?: string | null;
+  social_links?: SocialLinks | null;
 };
 
 // RLS filtra automaticamente pelo auth.uid() — não precisa passar doctor_id

@@ -92,6 +92,20 @@ describe('buildUsgReportPdfBlob', () => {
   });
 });
 
+describe('redes sociais no rodapé do USG', () => {
+  const withSocial = { ...doctor, social_links: { instagram: '@dra.teste' } } as DoctorRow;
+  const signedAt = new Date(2026, 9, 22, 10, 49);
+
+  it('PDF da web e HTML mostram as redes; sem redes, nada muda', async () => {
+    const raw = await pdfText(await buildUsgReportPdfBlob(usgReport(), withSocial, {}, signedAt));
+    expect(raw).toContain('Instagram @dra.teste');
+    const html = await buildUsgReportPdfHtml(usgReport(), withSocial, {}, signedAt);
+    expect(html).toContain('<div class="footer-social">Instagram @dra.teste</div>');
+    const plain = await buildUsgReportPdfHtml(usgReport(), doctor, {}, signedAt);
+    expect(plain).not.toContain('class="footer-social"');
+  });
+});
+
 describe('buildUsgReportPdfHtml (PDF nativo via expo-print)', () => {
   it('tem as mesmas seções e dados do PDF da web', async () => {
     const html = await buildUsgReportPdfHtml(usgReport(), doctor, {}, new Date(2026, 9, 22, 10, 49));

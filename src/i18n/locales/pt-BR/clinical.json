@@ -44,7 +44,7 @@
     "title": "Critérios de Amsel",
     "subtitle": "Marque os critérios presentes",
     "result": "{{count}} de 4 critérios positivos",
-    "diagnosis": "Sugestivo de vaginose bacteriana (≥ 3 critérios positivos)",
+    "diagnosis": "Sugestivo de vaginose bacteriana (3 ou mais critérios positivos)",
     "criteria": {
       "homogeneous_discharge": "Corrimento vaginal homogêneo, fino, branco-acinzentado",
       "whiff_test": "Whiff test positivo (odor de peixe ao adicionar KOH 10%)",

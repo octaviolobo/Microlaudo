@@ -44,7 +44,7 @@
     "title": "Amsel Criteria",
     "subtitle": "Check the criteria that are present",
     "result": "{{count}} of 4 criteria positive",
-    "diagnosis": "Suggestive of bacterial vaginosis (≥ 3 positive criteria)",
+    "diagnosis": "Suggestive of bacterial vaginosis (3 or more positive criteria)",
     "criteria": {
       "homogeneous_discharge": "Homogeneous, thin, grayish-white vaginal discharge",
       "whiff_test": "Positive whiff test (fishy odor with 10% KOH)",

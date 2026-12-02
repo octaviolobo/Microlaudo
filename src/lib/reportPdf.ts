@@ -4,10 +4,12 @@ import { FINDINGS_FIELDS } from '@/constants/findings-options';
 import { classifyNugentScore } from './nugent';
 import { evaluateAmsel } from './amsel';
 import { formatDateBR } from './date';
+import { loadJsPdf } from './jspdfLoader';
 import { evaluateCibley, hasAnyCibleyCriterion } from './cibley';
 import { calculateDondersScore } from './donders';
 import { parseMicroscopyContent } from './microscopyContent';
 import { cibleyResultText, clinicalContextLines, dondersResultText, photoCaption } from './microscopyText';
+import { parseSocialLinks, socialFooterText } from './socialLinks';
 
 import type { ReportRow, DoctorRow } from '@/types/database';
 
@@ -73,6 +75,16 @@ export async function loadImageAsDataUrl(url: string): Promise<string> {
 
 const MARGIN_X = 40;
 const PAGE_BOTTOM = 780;
+const SIGNATURE_LINE_WIDTH = 260;
+const SIGNATURE_IMG_WIDTH = 160;
+const SIGNATURE_IMG_HEIGHT = 60;
+// Espaço mínimo do bloco de assinatura; se não couber, vai para a página seguinte inteiro.
+const SIGNATURE_BLOCK_HEIGHT = 28 + SIGNATURE_IMG_HEIGHT + 4 + 14 + 13 + 14;
+
+// "CRM 123456/SP · RQE 7890" (RQE só se houver).
+export function doctorRegistryLine(doctor: Pick<DoctorRow, 'crm' | 'rqe'>): string {
+  return `CRM ${doctor.crm}${doctor.rqe ? `  ·  RQE ${doctor.rqe}` : ''}`;
+}
 
 export async function buildReportPdfBlob(
   report: ReportRow,
@@ -86,7 +98,8 @@ export async function buildReportPdfBlob(
   // derrubava o app inteiro em mobile antes mesmo de gerar qualquer PDF.
   // Adiar pra dentro da função restringe o crash à própria geração de PDF
   // (hoje só suportada na web, ver guard de Platform em services/pdf.ts).
-  const { jsPDF } = await import('jspdf/dist/jspdf.es.min.js');
+  // (Mesmo import dinâmico, via loadJsPdf, que os testes trocam pelo build node.)
+  const jsPDF = await loadJsPdf();
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const contentWidth = pageWidth - MARGIN_X * 2;
@@ -328,47 +341,54 @@ export async function buildReportPdfBlob(
     paragraph(report.conclusion);
   }
 
-  // Assinatura do médico (imagem) — antes da referência bibliográfica
-  if (assets.signatureUrl) {
-    try {
-      const signatureDataUrl = await loadImageAsDataUrl(assets.signatureUrl);
-      const format = signatureDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
-      const sigWidth = 160;
-      const sigHeight = 60;
-      ensureSpace(sigHeight + 30);
-      y += 12;
-      const sigX = MARGIN_X + (contentWidth - sigWidth) / 2;
-      doc.addImage(signatureDataUrl, format, sigX, y, sigWidth, sigHeight);
-      y += sigHeight + 4;
-      doc.setDrawColor(148, 163, 184);
-      doc.setLineWidth(0.5);
-      doc.line(sigX, y, sigX + sigWidth, y);
-      y += 12;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(100, 116, 139);
-      doc.text(
-        `${doctor.full_name} — CRM ${doctor.crm}${doctor.rqe ? ` — RQE ${doctor.rqe}` : ''}`,
-        pageWidth / 2,
-        y,
-        { align: 'center' },
-      );
-      y += 14;
-    } catch (err) {
-      console.warn('[reportPdf] falha ao embutir assinatura no PDF:', err);
-    }
-  }
-
   if (report.bibliographic_reference) {
     heading(tr('steps.conclusion.bibliographicReference'));
     paragraph(report.bibliographic_reference, [100, 116, 139]);
   }
 
-  // Rodapé em todas as páginas
+  // Assinatura no fim do laudo, centralizada: imagem (se houver) sobre a linha, nome e
+  // CRM/RQE embaixo. Sem imagem, o espaço fica para assinar à mão.
+  let signatureDataUrl: string | null = null;
+  if (assets.signatureUrl) {
+    try {
+      signatureDataUrl = await loadImageAsDataUrl(assets.signatureUrl);
+    } catch (err) {
+      console.warn('[reportPdf] falha ao embutir assinatura no PDF:', err);
+    }
+  }
+  ensureSpace(SIGNATURE_BLOCK_HEIGHT);
+  y += 28;
+  if (signatureDataUrl) {
+    const format = signatureDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+    doc.addImage(signatureDataUrl, format, (pageWidth - SIGNATURE_IMG_WIDTH) / 2, y, SIGNATURE_IMG_WIDTH, SIGNATURE_IMG_HEIGHT);
+  }
+  y += SIGNATURE_IMG_HEIGHT + 4;
+  doc.setDrawColor(30, 41, 59);
+  doc.setLineWidth(0.6);
+  doc.line((pageWidth - SIGNATURE_LINE_WIDTH) / 2, y, (pageWidth + SIGNATURE_LINE_WIDTH) / 2, y);
+  y += 14;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(30, 41, 59);
+  doc.text(doctor.full_name, pageWidth / 2, y, { align: 'center' });
+  y += 13;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text(doctorRegistryLine(doctor), pageWidth / 2, y, { align: 'center' });
+  y += 14;
+
+  // Rodapé em todas as páginas: redes sociais do médico (se houver), revisão e página.
+  const socialText = socialFooterText(parseSocialLinks(doctor.social_links));
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFont('helvetica', 'normal');
+    if (socialText) {
+      doc.setFontSize(8.5);
+      doc.setTextColor(8, 145, 178);
+      doc.text(socialText, pageWidth / 2, 798, { align: 'center', maxWidth: contentWidth });
+    }
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
     doc.text(tr('revision', { number: report.revision_number }), MARGIN_X, 812);
@@ -514,27 +534,30 @@ export async function buildReportPdfHtml(
     ? `${heading(tr('steps.conclusion.title'))}${paragraph(report.conclusion)}`
     : '';
 
-  // Assinatura do médico (imagem) — antes da referência bibliográfica
-  let signatureHtml = '';
+  // Assinatura no fim do laudo, centralizada (mesma regra do PDF da web).
+  let signatureImg = '';
   if (assets.signatureUrl) {
     try {
-      const signatureDataUrl = await loadImageAsDataUrl(assets.signatureUrl);
-      signatureHtml = `
-        <div class="signature">
-          <img src="${signatureDataUrl}" class="signature-img" />
-          <div class="signature-line"></div>
-          <div class="signature-name">${clinicLine}</div>
-        </div>`;
+      signatureImg = `<img src="${await loadImageAsDataUrl(assets.signatureUrl)}" class="signature-img" />`;
     } catch (err) {
       console.warn('[reportPdf] falha ao embutir assinatura no PDF:', err);
     }
   }
+  const signatureHtml = `
+    <div class="signature">
+      ${signatureImg || '<div class="signature-space"></div>'}
+      <div class="signature-line"></div>
+      <div class="signature-name">${escapeHtml(doctor.full_name)}</div>
+      <div class="signature-crm">${escapeHtml(doctorRegistryLine(doctor))}</div>
+    </div>`;
 
   const bibliographicHtml = report.bibliographic_reference
     ? `${heading(tr('steps.conclusion.bibliographicReference'))}${paragraph(report.bibliographic_reference, true)}`
     : '';
 
   const footerText = escapeHtml(tr('revision', { number: report.revision_number }));
+  const socialText = socialFooterText(parseSocialLinks(doctor.social_links));
+  const socialHtml = socialText ? `<div class="footer-social">${escapeHtml(socialText)}</div>` : '';
 
   return `<!DOCTYPE html>
 <html>
@@ -574,11 +597,14 @@ export async function buildReportPdfHtml(
       .photo-fig { margin: 0; width: 165px; text-align: center; }
       .photo { width: 165px; height: 165px; object-fit: cover; border-radius: 4px; }
       .photo-fig figcaption { font-size: 8pt; color: #64748b; margin-top: 3px; }
-      .signature { margin: 24px 0 12px; text-align: center; }
+      .signature { margin: 36px 0 12px; text-align: center; page-break-inside: avoid; }
       .signature-img { width: 160px; height: 60px; object-fit: contain; }
-      .signature-line { width: 160px; border-top: 0.5pt solid #94a3b8; margin: 4px auto; }
-      .signature-name { font-size: 9pt; color: #64748b; }
+      .signature-space { height: 60px; }
+      .signature-line { width: 260px; border-top: 0.6pt solid #1e293b; margin: 4px auto 6px; }
+      .signature-name { font-size: 10pt; font-weight: bold; }
+      .signature-crm { font-size: 9pt; color: #64748b; margin-top: 2px; }
       .footer { font-size: 8pt; color: #94a3b8; margin-top: 24px; }
+      .footer-social { font-size: 8.5pt; color: #0891b2; text-align: center; margin-bottom: 6px; }
     </style>
   </head>
   <body>
@@ -614,10 +640,10 @@ export async function buildReportPdfHtml(
     ${extraScoresHtml}
 
     ${conclusionHtml}
-    ${signatureHtml}
     ${bibliographicHtml}
+    ${signatureHtml}
 
-    <div class="footer">${footerText}</div>
+    <div class="footer">${socialHtml}${footerText}</div>
   </body>
 </html>`;
 }

@@ -10,6 +10,13 @@ import { cancelSubscription } from '@/services/billing';
 import { APPLE_IAP_ENABLED, openManageSubscriptions } from '@/services/purchases';
 import { clearUserScopedState } from '@/stores/userScopedState';
 import { AppError } from '@/lib/errors';
+import {
+  SOCIAL_NETWORKS,
+  parseSocialLinks,
+  socialLinksToJson,
+  type SocialLinks,
+  type SocialNetwork,
+} from '@/lib/socialLinks';
 import { Button, Input, MessageBox, Select } from '@/components/ui';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { AssetUploader } from '@/components/profile/AssetUploader';
@@ -47,6 +54,10 @@ export function ProfileScreen() {
   const [defaultReference, setDefaultReference] = useState('');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>({});
+  // Só envia social_links quando o médico mexeu nas redes: assim o resto do perfil
+  // continua salvando mesmo antes da migration 019 chegar a um ambiente.
+  const [socialDirty, setSocialDirty] = useState(false);
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -99,6 +110,8 @@ export function ProfileScreen() {
         setDefaultReference(data.default_reference ?? '');
         setLogoUrl(data.logo_url ?? null);
         setSignatureUrl(data.signature_url ?? null);
+        setSocialLinks(parseSocialLinks(data.social_links));
+        setSocialDirty(false);
       } catch {
         // Perfil ainda não existe ou erro de rede — manter campos em branco
       } finally {
@@ -108,6 +121,11 @@ export function ProfileScreen() {
     loadProfile();
     void useSubscriptionStore.getState().refresh();
   }, []);
+
+  function handleSocialChange(network: SocialNetwork, value: string) {
+    setSocialLinks((prev) => ({ ...prev, [network]: value }));
+    setSocialDirty(true);
+  }
 
   async function handleSave() {
     if (!fullName.trim() || !crm.trim()) {
@@ -128,8 +146,11 @@ export function ProfileScreen() {
         clinic_address: clinicAddress.trim() || null,
         clinic_phone: clinicPhone.trim() || null,
         default_reference: defaultReference.trim() || undefined,
+        ...(socialDirty ? { social_links: socialLinksToJson(socialLinks) } : {}),
       });
       setDoctor(updated);
+      setSocialLinks(parseSocialLinks(updated.social_links));
+      setSocialDirty(false);
       setSaveSuccess(true);
     } catch (err) {
       setSaveError(err instanceof AppError ? err.message : t('genericError'));
@@ -386,6 +407,24 @@ export function ProfileScreen() {
         onUploaded={handleSignatureUploaded}
         onRemoved={handleSignatureRemoved}
       />
+
+      <View style={styles.divider} />
+
+      {/* ── Redes sociais (rodapé do laudo) ─────────────── */}
+      <Text style={styles.sectionTitle}>{t('profile.socialLinks')}</Text>
+      <MessageBox message={t('profile.socialLinksInfo')} type="info" />
+
+      {SOCIAL_NETWORKS.map(({ key, label, placeholder }) => (
+        <Input
+          key={key}
+          label={label}
+          value={socialLinks[key] ?? ''}
+          onChangeText={(value: string) => handleSocialChange(key, value)}
+          placeholder={placeholder}
+          autoCapitalize="none"
+          accessibilityLabel={label}
+        />
+      ))}
 
       <View style={styles.divider} />
 
