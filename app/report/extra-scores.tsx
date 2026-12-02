@@ -27,7 +27,7 @@ import {
 } from '@/lib/donders';
 import { createDefaultMicroscopyContent, microscopyContentColumn } from '@/lib/microscopyContent';
 import { cibleyResultText, dondersResultText } from '@/lib/microscopyText';
-import { Colors, Typography, Spacing } from '@/constants/theme';
+import { Colors, Radius, Typography, Spacing } from '@/constants/theme';
 import { stepStyles as s } from '@/components/report/stepStyles';
 
 import type { CibleyCriteria, DondersItems, DondersPoints } from '@/types/microscopy';
@@ -175,7 +175,8 @@ export function ExtraScoresScreen() {
         <StepIndicator currentStep={5} />
         <Text style={s.title}>{t('steps.extraScores.title')}</Text>
         <Text style={styles.intro}>
-          Os itens vêm sugeridos pelo que você preencheu na ficha. Confira e ajuste antes de seguir.
+          Dois escores opcionais, que complementam o Nugent e o Amsel. Os itens já vêm preenchidos com o que
+          você marcou na ficha. Confira cada um e escolha se ele entra no laudo.
         </Text>
         <Button
           label="Sugerir de novo pela ficha"
@@ -185,64 +186,83 @@ export function ExtraScoresScreen() {
           disabled={isSaving}
         />
 
-        <View style={styles.divider} />
-
-        <Text style={styles.sectionTitle}>Escore de vaginite aeróbia (Donders)</Text>
-        <Text style={styles.subtitle}>Avaliação a fresco, campo de 400x. Cada item vale de 0 a 2 pontos.</Text>
-        <ScoreReference score="donders" />
-        <Checkbox
-          label="Incluir no laudo"
-          value={includeDonders}
-          onValueChange={setIncludeDonders}
-          disabled={isSaving}
-        />
-        {includeDonders && (
-          <>
-            {DONDERS_ITEMS.map((item) => (
-              <Select
-                key={item}
-                label={DONDERS_ITEM_OPTIONS[item].label}
-                value={donders[item] === null ? '' : String(donders[item])}
-                onValueChange={(v) =>
-                  setDonders((prev) => ({ ...prev, [item]: v === '' ? null : (Number(v) as DondersPoints) }))
-                }
-                options={pointsOptions(item)}
-                placeholder="Escolha"
-                disabled={isSaving}
-              />
-            ))}
-            <MessageBox
-              type={dondersResult && dondersResult.classification !== 'none' ? 'warning' : 'info'}
-              message={dondersResult ? dondersResultText(dondersResult) : 'Preencha os cinco itens para calcular o escore.'}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Escore de Donders (vaginite aeróbia)</Text>
+          <Text style={styles.what}>
+            <Text style={styles.whatLabel}>O que é: </Text>
+            avalia sinais de vaginite aeróbia, a inflamação com flora aeróbia (cocos, bacilos coliformes) no
+            lugar dos lactobacilos.
+          </Text>
+          <Text style={styles.what}>
+            <Text style={styles.whatLabel}>Como marcar: </Text>
+            exame a fresco, campo de 400x. São 5 itens de 0 a 2 pontos. Soma abaixo de 3: sem sinais; 3 a 4:
+            leve; 5 a 6: moderada; 7 ou mais: grave.
+          </Text>
+          <ScoreReference score="donders" />
+          {DONDERS_ITEMS.map((item) => (
+            <Select
+              key={item}
+              label={DONDERS_ITEM_OPTIONS[item].label}
+              value={donders[item] === null ? '' : String(donders[item])}
+              onValueChange={(v) => {
+                setDonders((prev) => ({ ...prev, [item]: v === '' ? null : (Number(v) as DondersPoints) }));
+                setIncludeDonders(true);
+              }}
+              options={pointsOptions(item)}
+              placeholder="Escolha"
+              disabled={isSaving}
             />
-          </>
-        )}
+          ))}
+          <MessageBox
+            type={dondersResult && dondersResult.classification !== 'none' ? 'warning' : 'info'}
+            message={dondersResult ? dondersResultText(dondersResult) : 'Preencha os cinco itens para calcular o escore.'}
+          />
+          <View style={styles.includeBox}>
+            <Checkbox
+              label="Incluir o escore de Donders no laudo"
+              value={includeDonders}
+              onValueChange={setIncludeDonders}
+              disabled={isSaving}
+            />
+            {!includeDonders && <Text style={styles.includeHint}>Desmarcado, o escore não aparece no PDF.</Text>}
+          </View>
+        </View>
 
-        <View style={styles.divider} />
-
-        <Text style={styles.sectionTitle}>Critérios de Cibley & Cibley (vaginose citolítica)</Text>
-        <Text style={styles.subtitle}>Marque os critérios presentes.</Text>
-        <ScoreReference score="cibley" />
-        <Checkbox
-          label="Incluir no laudo"
-          value={includeCibley}
-          onValueChange={setIncludeCibley}
-          disabled={isSaving}
-        />
-        {includeCibley && (
-          <>
-            {CIBLEY_CRITERIA.map((criterion) => (
-              <Checkbox
-                key={criterion}
-                label={CIBLEY_LABELS[criterion]}
-                value={cibley[criterion] === true}
-                onValueChange={(checked) => setCibley((prev) => ({ ...prev, [criterion]: checked }))}
-                disabled={isSaving}
-              />
-            ))}
-            <MessageBox type={cibleyResult.compatible ? 'warning' : 'info'} message={cibleyResultText(cibleyResult)} />
-          </>
-        )}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Critérios de Cibley & Cibley (vaginose citolítica)</Text>
+          <Text style={styles.what}>
+            <Text style={styles.whatLabel}>O que é: </Text>
+            ajuda a reconhecer a vaginose citolítica, em que o excesso de lactobacilos destrói as células
+            epiteliais (citólise).
+          </Text>
+          <Text style={styles.what}>
+            <Text style={styles.whatLabel}>Como marcar: </Text>
+            marque os critérios presentes. Com os 6 marcados, os achados são compatíveis com vaginose citolítica.
+          </Text>
+          <ScoreReference score="cibley" />
+          {CIBLEY_CRITERIA.map((criterion) => (
+            <Checkbox
+              key={criterion}
+              label={CIBLEY_LABELS[criterion]}
+              value={cibley[criterion] === true}
+              onValueChange={(checked) => {
+                setCibley((prev) => ({ ...prev, [criterion]: checked }));
+                setIncludeCibley(true);
+              }}
+              disabled={isSaving}
+            />
+          ))}
+          <MessageBox type={cibleyResult.compatible ? 'warning' : 'info'} message={cibleyResultText(cibleyResult)} />
+          <View style={styles.includeBox}>
+            <Checkbox
+              label="Incluir os critérios de Cibley no laudo"
+              value={includeCibley}
+              onValueChange={setIncludeCibley}
+              disabled={isSaving}
+            />
+            {!includeCibley && <Text style={styles.includeHint}>Desmarcado, os critérios não aparecem no PDF.</Text>}
+          </View>
+        </View>
 
         {error && <MessageBox message={error} type="error" />}
       </ScrollView>
@@ -274,15 +294,33 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
     marginBottom: 4,
   },
-  subtitle: {
+  card: {
+    marginTop: Spacing.lg,
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.inputBorder,
+    backgroundColor: Colors.surface,
+  },
+  what: {
     fontSize: 13,
+    lineHeight: 19,
     fontFamily: Typography.body,
-    color: Colors.textMuted,
+    color: Colors.text,
     marginBottom: Spacing.xs,
   },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.border,
-    marginVertical: Spacing.lg,
+  whatLabel: {
+    fontFamily: Typography.bodyBold,
+  },
+  includeBox: {
+    marginTop: Spacing.sm,
+    paddingTop: Spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  includeHint: {
+    fontSize: 12,
+    fontFamily: Typography.body,
+    color: Colors.textMuted,
   },
 });

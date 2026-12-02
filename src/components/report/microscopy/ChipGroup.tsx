@@ -57,6 +57,9 @@ export function ChipGroup<V extends string>(props: SingleProps<V> | MultipleProp
               onPress={() => toggle(o.value)}
               accessibilityRole={props.multiple ? 'checkbox' : 'radio'}
               accessibilityState={{ checked: selected, disabled }}
+              // RN Web ignora accessibilityState; os aria-* chegam ao leitor de tela na web.
+              aria-checked={selected}
+              aria-disabled={disabled}
               accessibilityLabel={o.label}
               style={({ pressed }) => [
                 styles.chip,
