@@ -4,6 +4,7 @@ import { calculateAge, formatDateBR, formatDateTimeLongBR } from './date';
 import { formatCpf, formatSusCard } from './format';
 import { loadJsPdf } from './jspdfLoader';
 import { escapeHtml, loadImageAsDataUrl, type ReportPdfAssets } from './reportPdf';
+import { parseSocialLinks, socialFooterText } from './socialLinks';
 import { parseUsgContent } from './usgContent';
 import { resolveUsgAnalysisText } from './usgText';
 
@@ -225,9 +226,16 @@ export async function buildUsgReportPdfBlob(
   doc.text(`CRM ${doctor.crm}${doctor.rqe ? ` — RQE ${doctor.rqe}` : ''}`, pageWidth / 2, y, { align: 'center' });
 
   // ─── Rodapé em todas as páginas ────────────────────────────────
+  const socialText = socialFooterText(parseSocialLinks(doctor.social_links));
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
+    if (socialText) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(8, 145, 178);
+      doc.text(socialText, pageWidth / 2, 798, { align: 'center', maxWidth: contentWidth });
+    }
     setText(8, 'normal', SUBTLE);
     doc.text(`Revisão ${report.revision_number}`, MARGIN_X, 812);
     doc.text(`${i} / ${pageCount}`, pageWidth - MARGIN_X, 812, { align: 'right' });
@@ -256,6 +264,9 @@ export async function buildUsgReportPdfHtml(
   const heading = (text: string) => `<div class="heading">${escUpper(text)}</div>`;
   const paragraph = (text: string, bold = false) => `<p class="paragraph${bold ? ' bold' : ''}">${escUpper(text)}</p>`;
   const label = (text: string) => `<p class="paragraph bold label">${escUpper(text)}</p>`;
+
+  const socialText = socialFooterText(parseSocialLinks(doctor.social_links));
+  const socialHtml = socialText ? `<div class="footer-social">${esc(socialText)}</div>` : '';
 
   let logoImg = '';
   if (assets.logoUrl) {
@@ -335,6 +346,7 @@ export async function buildUsgReportPdfHtml(
       .signature-name { font-size: 10pt; font-weight: bold; }
       .signature-crm { font-size: 9pt; color: #64748b; margin-top: 2px; }
       .footer { font-size: 8pt; color: #94a3b8; margin-top: 24px; }
+      .footer-social { font-size: 8.5pt; color: #0891b2; text-align: center; margin-bottom: 6px; }
     </style>
   </head>
   <body>
@@ -379,7 +391,7 @@ export async function buildUsgReportPdfHtml(
       </div>
     </div>
 
-    <div class="footer">Revisão ${report.revision_number}</div>
+    <div class="footer">${socialHtml}Revisão ${report.revision_number}</div>
   </body>
 </html>`;
 }

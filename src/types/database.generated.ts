@@ -60,6 +60,7 @@ export type Database = {
           prodoctor_enabled: boolean
           rqe: string | null
           signature_url: string | null
+          social_links: Json | null
           trial_reports_used: number
           updated_at: string
           user_id: string | null
@@ -79,6 +80,7 @@ export type Database = {
           prodoctor_enabled?: boolean
           rqe?: string | null
           signature_url?: string | null
+          social_links?: Json | null
           trial_reports_used?: number
           updated_at?: string
           user_id?: string | null
@@ -98,6 +100,7 @@ export type Database = {
           prodoctor_enabled?: boolean
           rqe?: string | null
           signature_url?: string | null
+          social_links?: Json | null
           trial_reports_used?: number
           updated_at?: string
           user_id?: string | null
