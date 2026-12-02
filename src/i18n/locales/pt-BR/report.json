@@ -46,6 +46,9 @@
       "nugentScore": "Score de Nugent",
       "amselScore": "Critérios de Amsel"
     },
+    "extraScores": {
+      "title": "Escores complementares"
+    },
     "conclusion": {
       "title": "Conclusão",
       "conclusion": "Conclusão",

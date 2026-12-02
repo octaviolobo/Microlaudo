@@ -4,13 +4,37 @@ import { FINDINGS_FIELDS } from '@/constants/findings-options';
 import { classifyNugentScore } from './nugent';
 import { evaluateAmsel } from './amsel';
 import { formatDateBR } from './date';
+import { evaluateCibley, hasAnyCibleyCriterion } from './cibley';
+import { calculateDondersScore } from './donders';
+import { parseMicroscopyContent } from './microscopyContent';
+import { cibleyResultText, clinicalContextLines, dondersResultText, photoCaption } from './microscopyText';
 
 import type { ReportRow, DoctorRow } from '@/types/database';
 
 export type ReportPdfAssets = {
   logoUrl?: string | null;
   signatureUrl?: string | null;
+  // Posição (sort_order 1 a 3) de cada foto de photoUrls, para a legenda da coloração.
+  photoSlots?: number[];
 };
+
+// Partes da ficha completa (reports.content, migration 018) usadas nos dois PDFs.
+// Laudo sem ficha completa: tudo vazio, e o PDF sai igual ao de antes.
+function microscopyExtras(report: ReportRow, photoCount: number, photoSlots?: number[]) {
+  const content = parseMicroscopyContent(report.content);
+  const donders = calculateDondersScore(content.donders);
+  const cibley = hasAnyCibleyCriterion(content.cibley) ? evaluateCibley(content.cibley) : null;
+  const captions = Array.from({ length: photoCount }, (_, i) => {
+    const slot = String(photoSlots?.[i] ?? i + 1) as '1' | '2' | '3';
+    return photoCaption(i + 1, content.photo_stains[slot]);
+  });
+  return {
+    contextLines: clinicalContextLines(content.clinical),
+    dondersText: donders ? dondersResultText(donders) : null,
+    cibleyText: cibley ? cibleyResultText(cibley) : null,
+    captions,
+  };
+}
 
 const FIELD_LABEL_KEYS: Record<string, string> = {
   lactobacilli: 'lactobacilli',
@@ -191,13 +215,34 @@ export async function buildReportPdfBlob(
   line(tr('method'), report.method, patientColumnX);
   y += 6;
 
-  // Fotos
+  const extras = microscopyExtras(report, photoUrls.length, assets.photoSlots);
+
+  // Contexto clínico (ficha completa)
+  if (extras.contextLines.length > 0) {
+    heading('Contexto clínico');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    const contextColumnX =
+      MARGIN_X + Math.max(...extras.contextLines.map((l) => doc.getTextWidth(`${l.label}:`))) + 14;
+    for (const { label, value } of extras.contextLines) {
+      const lines = doc.splitTextToSize(value, pageWidth - MARGIN_X - contextColumnX) as string[];
+      ensureSpace(lines.length * 12 + 2);
+      doc.setTextColor(30, 41, 59);
+      doc.text(`${label}:`, MARGIN_X, y);
+      doc.text(lines, contextColumnX, y);
+      y += lines.length * 12 + 2;
+    }
+    y += 6;
+  }
+
+  // Fotos dos campos: até 3 por linha, com legenda (campo e coloração)
   if (photoUrls.length > 0) {
     heading(tr('steps.photos.title'));
-    const size = 90;
-    ensureSpace(size + 10);
+    const gap = 10;
+    const size = Math.floor((contentWidth - gap * 2) / 3);
+    ensureSpace(size + 24);
     let x = MARGIN_X;
-    for (const url of photoUrls) {
+    for (const [index, url] of photoUrls.entries()) {
       try {
         const dataUrl = await loadImageAsDataUrl(url);
         const format = dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
@@ -206,9 +251,13 @@ export async function buildReportPdfBlob(
         // se a imagem falhar ao carregar ou decodificar, pula e segue o laudo
         console.warn('[reportPdf] falha ao embutir foto no PDF:', err);
       }
-      x += size + 10;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(extras.captions[index] ?? '', x + size / 2, y + size + 10, { align: 'center' });
+      x += size + gap;
     }
-    y += size + 16;
+    y += size + 24;
   }
 
   // Achados microscópicos
@@ -262,6 +311,16 @@ export async function buildReportPdfBlob(
     line(amselPhLabel, String(report.amsel_ph_value), amselColumnX);
   }
   y += 6;
+
+  // Escores complementares (ficha completa)
+  if (extras.dondersText) {
+    heading('Vaginite aeróbia (Donders)');
+    paragraph(extras.dondersText);
+  }
+  if (extras.cibleyText) {
+    heading('Vaginose citolítica (Cibley & Cibley)');
+    paragraph(extras.cibleyText);
+  }
 
   // Conclusão
   if (report.conclusion) {
@@ -383,14 +442,22 @@ export async function buildReportPdfHtml(
     .filter(Boolean)
     .join('');
 
-  // Fotos
+  const extras = microscopyExtras(report, photoUrls.length, assets.photoSlots);
+
+  const contextHtml = extras.contextLines.length
+    ? `${heading('Contexto clínico')}${extras.contextLines.map((l) => line(l.label, l.value)).join('')}`
+    : '';
+
+  // Fotos dos campos, com legenda (campo e coloração)
   let photosHtml = '';
   if (photoUrls.length > 0) {
     const photoImgs: string[] = [];
-    for (const url of photoUrls) {
+    for (const [index, url] of photoUrls.entries()) {
       try {
         const dataUrl = await loadImageAsDataUrl(url);
-        photoImgs.push(`<img src="${dataUrl}" class="photo" />`);
+        photoImgs.push(
+          `<figure class="photo-fig"><img src="${dataUrl}" class="photo" /><figcaption>${escapeHtml(extras.captions[index] ?? '')}</figcaption></figure>`,
+        );
       } catch (err) {
         // se a imagem falhar ao carregar ou decodificar, pula e segue o laudo
         console.warn('[reportPdf] falha ao embutir foto no PDF:', err);
@@ -436,6 +503,11 @@ export async function buildReportPdfHtml(
   );
   const amselPhHtml =
     report.amsel_ph_value != null ? line(t('amsel.phValue'), String(report.amsel_ph_value)) : '';
+
+  const extraScoresHtml = [
+    extras.dondersText ? `${heading('Vaginite aeróbia (Donders)')}${paragraph(extras.dondersText)}` : '',
+    extras.cibleyText ? `${heading('Vaginose citolítica (Cibley & Cibley)')}${paragraph(extras.cibleyText)}` : '',
+  ].join('');
 
   // Conclusão
   const conclusionHtml = report.conclusion
@@ -499,7 +571,9 @@ export async function buildReportPdfHtml(
       .paragraph { font-size: 10pt; line-height: 1.4; margin: 4px 0 6px; white-space: pre-wrap; }
       .paragraph.muted { color: #64748b; }
       .photo-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-      .photo { width: 90px; height: 90px; object-fit: cover; border-radius: 4px; }
+      .photo-fig { margin: 0; width: 165px; text-align: center; }
+      .photo { width: 165px; height: 165px; object-fit: cover; border-radius: 4px; }
+      .photo-fig figcaption { font-size: 8pt; color: #64748b; margin-top: 3px; }
       .signature { margin: 24px 0 12px; text-align: center; }
       .signature-img { width: 160px; height: 60px; object-fit: contain; }
       .signature-line { width: 160px; border-top: 0.5pt solid #94a3b8; margin: 4px auto; }
@@ -522,6 +596,8 @@ export async function buildReportPdfHtml(
     ${heading(tr('steps.patient.title'))}
     ${patientLines}
 
+    ${contextHtml}
+
     ${photosHtml}
 
     ${heading(tr('steps.findings.title'))}
@@ -534,6 +610,8 @@ export async function buildReportPdfHtml(
     ${heading(t('amsel.title'))}
     ${amselResultHtml}
     ${amselPhHtml}
+
+    ${extraScoresHtml}
 
     ${conclusionHtml}
     ${signatureHtml}

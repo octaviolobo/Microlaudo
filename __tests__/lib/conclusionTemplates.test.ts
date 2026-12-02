@@ -28,9 +28,9 @@ describe('classifyConclusionCase', () => {
     expect(classifyConclusionCase(nugent('bacterial_vaginosis'), amsel(true))).toBe('bacterial_vaginosis');
   });
 
-  it('intermediate: Nugent intermediário tem precedência independente do Amsel', () => {
+  it('intermediate: Nugent intermediário separa Amsel negativo de Amsel ≥ 3', () => {
     expect(classifyConclusionCase(nugent('intermediate'), amsel(false))).toBe('intermediate');
-    expect(classifyConclusionCase(nugent('intermediate'), amsel(true))).toBe('intermediate');
+    expect(classifyConclusionCase(nugent('intermediate'), amsel(true))).toBe('intermediate_amsel_positive');
   });
 
   it('discordant: Nugent normal + Amsel positivo', () => {

@@ -2,9 +2,10 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Colors, Typography, Spacing } from '@/constants/theme';
+import { MICROSCOPY_TOTAL_STEPS } from '@/constants/microscopy-options';
 
-// Microscopia tem 6 steps; outros tipos de laudo (ex.: USG) passam o próprio total.
-const DEFAULT_TOTAL_STEPS = 6;
+// Microscopia é o padrão (7 steps); outros tipos de laudo (ex.: USG) passam o próprio total.
+const DEFAULT_TOTAL_STEPS = MICROSCOPY_TOTAL_STEPS;
 
 type StepIndicatorProps = {
   currentStep: number;

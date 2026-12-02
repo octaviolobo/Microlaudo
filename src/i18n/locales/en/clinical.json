@@ -23,14 +23,21 @@
     "subtitle": "Enter the observed quantity of each morphotype per oil immersion field (1000x)",
     "morphotypes": {
       "lactobacillus": "Lactobacillus (large gram+ rods)",
-      "gardnerella": "Gardnerella / Bacteroides (small gram-variable rods)",
-      "mobiluncus": "Mobiluncus (curved rods)"
+      "gardnerella": "Gardnerella / Bacteroides (small gram-variable or gram-negative rods)",
+      "mobiluncus": "Mobiluncus (curved gram-variable rods)"
     },
     "result": "Nugent Score: {{score}}/10",
     "classifications": {
       "normal": "Type I flora (normal) — Lactobacillus predominance",
       "intermediate": "Type II flora (intermediate) — mixed flora",
-      "bacterial_vaginosis": "Type III flora — bacterial vaginosis"
+      "bacterial_vaginosis": "Type III flora — consistent with bacterial vaginosis"
+    },
+    "levels": {
+      "0": "0 — none",
+      "1+": "1+ — fewer than 1 per field",
+      "2+": "2+ — 1 to 4 per field",
+      "3+": "3+ — 5 to 30 per field",
+      "4+": "4+ — more than 30 per field"
     }
   },
   "amsel": {
@@ -39,7 +46,7 @@
     "result": "{{count}} of 4 criteria positive",
     "diagnosis": "Suggestive of bacterial vaginosis (≥ 3 positive criteria)",
     "criteria": {
-      "homogeneous_discharge": "Homogeneous, thin, gray vaginal discharge",
+      "homogeneous_discharge": "Homogeneous, thin, grayish-white vaginal discharge",
       "whiff_test": "Positive whiff test (fishy odor with 10% KOH)",
       "clue_cells_20": "Clue cells in more than 20% of epithelial cells",
       "ph_above_45": "Vaginal pH above 4.5"
@@ -48,15 +55,17 @@
   },
   "conclusionTemplates": {
     "normal": "Findings compatible with normal vaginal microbiota (Type I flora). Nugent score of {{score}}/10, within the normal range. Negative Amsel clinical criteria ({{count}} of 4). No signs suggestive of bacterial vaginosis.",
-    "intermediate": "Intermediate vaginal microbiota (Type II flora), Nugent score of {{score}}/10, without definitive criteria for a diagnosis of bacterial vaginosis ({{count}} of 4 Amsel criteria positive). Clinical correlation and re-evaluation, if needed, are recommended.",
+    "intermediate": "Intermediate vaginal microbiota (Type II flora), Nugent score of {{score}}/10 and negative Amsel clinical criteria ({{count}} of 4). No criteria for a diagnosis of bacterial vaginosis. Clinical correlation and re-evaluation, if needed, are recommended.",
     "bacterial_vaginosis": "Findings compatible with bacterial vaginosis (Type III flora), confirmed by both the laboratory criterion — Nugent score of {{score}}/10 — and the clinical Amsel criterion ({{count}} of 4 criteria positive).",
-    "discordant": "Discordant findings between the laboratory and clinical criteria: Nugent score of {{score}}/10 ({{classification}}) and {{count}} of 4 Amsel criteria positive. Careful clinical correlation and, if needed, repeat testing are recommended."
+    "discordant": "Discordant findings between the laboratory and clinical criteria: Nugent score of {{score}}/10 ({{classification}}) and {{count}} of 4 Amsel criteria positive. Careful clinical correlation and, if needed, repeat testing are recommended.",
+    "intermediate_amsel_positive": "Intermediate vaginal microbiota (Type II flora), Nugent score of {{score}}/10, with positive Amsel clinical criteria ({{count}} of 4), suggestive of bacterial vaginosis. Clinical correlation is recommended."
   },
   "_comment_findingsTemplates": "Standard microscopic description texts per diagnosis. Review clinically before shipping to production.",
   "findingsTemplates": {
-    "normal": "Smear showing predominance of lactobacilli (Döderlein bacilli), preserved epithelial morphology, and no significant increase in leukocytes. No clue cells, no relevant amount of gram-variable coccobacilli, no fungal elements or Trichomonas vaginalis. Flora compatible with normal vaginal microbiota (Type I flora).",
-    "intermediate": "Smear showing mixed bacterial flora, with reduced numbers of lactobacilli and gram-variable coccobacilli present in intermediate quantity. No definitive criteria for bacterial vaginosis. Findings compatible with intermediate flora (Type II flora); clinical correlation is recommended.",
-    "bacterial_vaginosis": "Vaginal flora predominantly composed of gram-variable coccobacilli, with scarce or absent lactobacilli and presence of clue cells, compatible with bacterial vaginosis (Type III flora).",
-    "discordant": "Smear with microscopic findings that do not correlate consistently between the laboratory criterion (Nugent) and the clinical criterion (Amsel). Careful clinical correlation and, if needed, repeat testing are recommended."
+    "normal": "Smear showing predominance of lactobacilli (Döderlein bacilli), with no increase in other bacterial morphotypes. Flora compatible with normal vaginal microbiota (Type I flora).",
+    "intermediate": "Smear showing mixed bacterial flora: reduced lactobacilli and other morphotypes (small gram-variable rods and/or curved rods) in intermediate quantity. Intermediate flora (Type II flora).",
+    "bacterial_vaginosis": "Smear showing scarce or absent lactobacilli and predominance of small gram-variable rods (Gardnerella/Bacteroides morphotype), with or without curved rods (Mobiluncus). Flora consistent with bacterial vaginosis (Type III flora).",
+    "discordant": "Smear with microscopic findings that do not correlate consistently between the laboratory criterion (Nugent) and the clinical criterion (Amsel). Careful clinical correlation and, if needed, repeat testing are recommended.",
+    "intermediate_amsel_positive": "Smear showing mixed bacterial flora: reduced lactobacilli and other morphotypes (small gram-variable rods and/or curved rods) in intermediate quantity. Intermediate flora (Type II flora)."
   }
 }

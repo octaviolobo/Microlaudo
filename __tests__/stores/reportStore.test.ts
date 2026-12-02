@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { createDefaultUsgContent, usgContentToJson } from '@/lib/usgContent';
+import { createDefaultMicroscopyContent, microscopyContentToJson } from '@/lib/microscopyContent';
 import { useReportStore } from '@/stores/reportStore';
 
 import type { ReportRow } from '@/types/database';
@@ -117,5 +118,38 @@ describe('reportStore — tipos de laudo', () => {
     useReportStore.getState().reset();
     expect(useReportStore.getState().reportType).toBe('microscopia');
     expect(useReportStore.getState().usgContent).toBeNull();
+  });
+});
+
+describe('reportStore — ficha completa da microscopia', () => {
+  beforeEach(() => useReportStore.getState().reset());
+
+  it('startReport de microscopia começa com a ficha vazia', () => {
+    useReportStore.getState().startReport('microscopia');
+    expect(useReportStore.getState().microscopyContent).toEqual(createDefaultMicroscopyContent());
+  });
+
+  it('setMicroscopyContent faz patch da seção e marca dirty (mesmo sem startReport)', () => {
+    const clinical = { ...createDefaultMicroscopyContent().clinical, collection_site: 'autocoleta' as const };
+    useReportStore.getState().setMicroscopyContent({ clinical });
+    const state = useReportStore.getState();
+    expect(state.microscopyContent?.clinical.collection_site).toBe('autocoleta');
+    expect(state.isDirty).toBe(true);
+  });
+
+  it('não mexe na ficha num laudo de USG', () => {
+    useReportStore.getState().startReport('usg_transvaginal', createDefaultUsgContent());
+    useReportStore.getState().setMicroscopyContent({ text_style: 'corrido' });
+    expect(useReportStore.getState().microscopyContent).toBeNull();
+  });
+
+  it('hydrate lê a ficha do content (e ficha vazia quando content é NULL)', () => {
+    const c = createDefaultMicroscopyContent();
+    c.findings.cytolysis = 'intensa';
+    useReportStore.getState().hydrate(baseRow({ content: microscopyContentToJson(c) }));
+    expect(useReportStore.getState().microscopyContent?.findings.cytolysis).toBe('intensa');
+
+    useReportStore.getState().hydrate(baseRow());
+    expect(useReportStore.getState().microscopyContent).toEqual(createDefaultMicroscopyContent());
   });
 });

@@ -23,14 +23,21 @@
     "subtitle": "Informe a quantidade observada de cada morfotipo no campo de imersão (1000x)",
     "morphotypes": {
       "lactobacillus": "Lactobacillus (bastonetes gram+ grandes)",
-      "gardnerella": "Gardnerella / Bacteroides (bastonetes gram-variável pequenos)",
-      "mobiluncus": "Mobiluncus (bastonetes curvos)"
+      "gardnerella": "Gardnerella / Bacteroides (pequenos bastonetes gram-variáveis ou gram-negativos)",
+      "mobiluncus": "Mobiluncus (bastonetes curvos gram-variáveis)"
     },
     "result": "Escore de Nugent: {{score}}/10",
     "classifications": {
       "normal": "Flora tipo I (normal) — predominância de lactobacilos",
       "intermediate": "Flora tipo II (intermediária) — flora mista",
-      "bacterial_vaginosis": "Flora tipo III — vaginose bacteriana"
+      "bacterial_vaginosis": "Flora tipo III — compatível com vaginose bacteriana"
+    },
+    "levels": {
+      "0": "0 — nenhum",
+      "1+": "1+ — menos de 1 por campo",
+      "2+": "2+ — 1 a 4 por campo",
+      "3+": "3+ — 5 a 30 por campo",
+      "4+": "4+ — mais de 30 por campo"
     }
   },
   "amsel": {
@@ -39,7 +46,7 @@
     "result": "{{count}} de 4 critérios positivos",
     "diagnosis": "Sugestivo de vaginose bacteriana (≥ 3 critérios positivos)",
     "criteria": {
-      "homogeneous_discharge": "Corrimento vaginal homogêneo, fino, acinzentado",
+      "homogeneous_discharge": "Corrimento vaginal homogêneo, fino, branco-acinzentado",
       "whiff_test": "Whiff test positivo (odor de peixe ao adicionar KOH 10%)",
       "clue_cells_20": "Clue cells em mais de 20% das células epiteliais",
       "ph_above_45": "pH vaginal acima de 4,5"
@@ -48,15 +55,17 @@
   },
   "conclusionTemplates": {
     "normal": "Achados compatíveis com microbiota vaginal normal (Flora tipo I). Escore de Nugent de {{score}}/10, dentro da faixa normal. Critérios clínicos de Amsel negativos ({{count}} de 4). Ausência de sinais sugestivos de vaginose bacteriana.",
-    "intermediate": "Microbiota vaginal intermediária (Flora tipo II), com escore de Nugent de {{score}}/10, sem critérios definitivos para o diagnóstico de vaginose bacteriana ({{count}} de 4 critérios de Amsel positivos). Recomenda-se correlação clínica e, se necessário, reavaliação.",
+    "intermediate": "Microbiota vaginal intermediária (Flora tipo II), com escore de Nugent de {{score}}/10 e critérios clínicos de Amsel negativos ({{count}} de 4). Sem critérios para o diagnóstico de vaginose bacteriana. Recomenda-se correlação clínica e, se necessário, reavaliação.",
     "bacterial_vaginosis": "Achados compatíveis com vaginose bacteriana (Flora tipo III), confirmados tanto pelo critério laboratorial — escore de Nugent de {{score}}/10 — quanto pelo critério clínico de Amsel ({{count}} de 4 critérios positivos).",
-    "discordant": "Achados discordantes entre o critério laboratorial e o clínico: escore de Nugent de {{score}}/10 ({{classification}}) e {{count}} de 4 critérios de Amsel positivos. Recomenda-se correlação clínica cuidadosa e, se necessário, repetição do exame."
+    "discordant": "Achados discordantes entre o critério laboratorial e o clínico: escore de Nugent de {{score}}/10 ({{classification}}) e {{count}} de 4 critérios de Amsel positivos. Recomenda-se correlação clínica cuidadosa e, se necessário, repetição do exame.",
+    "intermediate_amsel_positive": "Microbiota vaginal intermediária (Flora tipo II), com escore de Nugent de {{score}}/10, e critérios clínicos de Amsel positivos ({{count}} de 4), sugestivos de vaginose bacteriana. Recomenda-se correlação clínica."
   },
   "_comment_findingsTemplates": "Textos-padrão de descrição microscópica por diagnóstico. Revisar clinicamente antes de publicar em produção.",
   "findingsTemplates": {
-    "normal": "Esfregaço com predominância de lactobacilos (bacilos de Döderlein), morfologia epitelial preservada, sem aumento significativo de leucócitos. Ausência de clue cells, cocobacilos gram-variáveis em quantidade relevante, elementos fúngicos ou Trichomonas vaginalis. Flora compatível com microbiota vaginal normal (Flora tipo I).",
-    "intermediate": "Esfregaço com flora bacteriana mista, apresentando redução do número de lactobacilos e presença de cocobacilos gram-variáveis em quantidade intermediária. Ausência de critérios definitivos para vaginose bacteriana. Achados compatíveis com flora intermediária (Flora tipo II), recomendando-se correlação clínica.",
-    "bacterial_vaginosis": "Flora vaginal predominantemente composta por cocobacilos Gram-variáveis, com escassez ou ausência de lactobacilos e presença de clue cells, compatível com vaginose bacteriana (Flora tipo III).",
-    "discordant": "Esfregaço com achados microscópicos que não se correlacionam de forma concordante entre o critério laboratorial (Nugent) e o critério clínico (Amsel). Recomenda-se correlação clínica cuidadosa e, se necessário, repetição do exame."
+    "normal": "Esfregaço com predominância de lactobacilos (bacilos de Döderlein) e sem aumento de outros morfotipos bacterianos. Flora compatível com microbiota vaginal normal (Flora tipo I).",
+    "intermediate": "Esfregaço com flora bacteriana mista: redução de lactobacilos e presença de outros morfotipos (pequenos bastonetes gram-variáveis e/ou bastonetes curvos) em quantidade intermediária. Flora intermediária (Flora tipo II).",
+    "bacterial_vaginosis": "Esfregaço com escassez ou ausência de lactobacilos e predomínio de pequenos bastonetes gram-variáveis (morfotipo de Gardnerella/Bacteroides), com ou sem bastonetes curvos (Mobiluncus). Flora compatível com vaginose bacteriana (Flora tipo III).",
+    "discordant": "Esfregaço com achados microscópicos que não se correlacionam de forma concordante entre o critério laboratorial (Nugent) e o critério clínico (Amsel). Recomenda-se correlação clínica cuidadosa e, se necessário, repetição do exame.",
+    "intermediate_amsel_positive": "Esfregaço com flora bacteriana mista: redução de lactobacilos e presença de outros morfotipos (pequenos bastonetes gram-variáveis e/ou bastonetes curvos) em quantidade intermediária. Flora intermediária (Flora tipo II)."
   }
 }

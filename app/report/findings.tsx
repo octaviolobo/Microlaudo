@@ -13,6 +13,11 @@ import { evaluateAmsel } from '@/lib/amsel';
 import { classifyConclusionCase } from '@/lib/conclusionTemplates';
 import { FINDING_LEVELS, FINDINGS_FIELDS, type FindingsField } from '@/constants/findings-options';
 import { stepStyles as s } from '@/components/report/stepStyles';
+import { ChipGroup } from '@/components/report/microscopy/ChipGroup';
+import { DetailedFindingsForm } from '@/components/report/microscopy/DetailedFindingsForm';
+import { TEXT_STYLES, selectOptions, type TextStyle } from '@/constants/microscopy-options';
+import { createDefaultMicroscopyContent, microscopyContentColumn } from '@/lib/microscopyContent';
+import { generateEvaluationText } from '@/lib/microscopyText';
 
 import type { SelectOption } from '@/components/ui';
 import type { FindingLevel } from '@/types/report';
@@ -41,6 +46,8 @@ export function FindingsScreen() {
   const morphotypes = useReportStore((state) => state.morphotypes);
   const setFindings = useReportStore((state) => state.setFindings);
   const setStep = useReportStore((state) => state.setStep);
+  const microscopyContent = useReportStore((state) => state.microscopyContent) ?? createDefaultMicroscopyContent();
+  const setMicroscopyContent = useReportStore((state) => state.setMicroscopyContent);
 
   // Nugent + Amsel já foram preenchidos na etapa anterior (Scores). Reaproduzimos o mesmo
   // cálculo usado em conclusion.tsx para sugerir uma descrição microscópica padrão coerente
@@ -75,12 +82,15 @@ export function FindingsScreen() {
       Record<FindingsField, FindingLevel>
     >,
   );
-  // Pré-preenche com a descrição padrão sugerida pelo diagnóstico calculado (Nugent + Amsel)
-  // ao entrar na tela, exceto se já houver uma descrição salva (edição de laudo existente).
+  // Pré-preenche ao entrar na tela, exceto se já houver uma descrição salva (edição de
+  // laudo existente): primeiro o texto gerado pelos achados detalhados; sem eles, a
+  // descrição padrão sugerida pelo diagnóstico calculado (Nugent + Amsel).
   const [description, setDescription] = useState(
     currentReport?.microscopic_description ??
+      generateEvaluationText(microscopyContent.findings, microscopyContent.text_style) ??
       (conclusionCase ? tClinical(`findingsTemplates.${conclusionCase}`) : ''),
   );
+  const generatedText = generateEvaluationText(microscopyContent.findings, microscopyContent.text_style);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,6 +98,18 @@ export function FindingsScreen() {
     label: tClinical(`findingLevels.${level}`),
     value: level,
   }));
+
+  // Trocar o formato reescreve o texto só se ele ainda é o gerado (não perde edição manual).
+  function handleTextStyleChange(style: TextStyle | null) {
+    if (!style) return;
+    const next = generateEvaluationText(microscopyContent.findings, style);
+    if (next && (description.trim() === '' || description === generatedText)) setDescription(next);
+    setMicroscopyContent({ text_style: style });
+  }
+
+  function handleUseGeneratedText() {
+    if (generatedText) setDescription(generatedText);
+  }
 
   function handleUseSuggestedDescription() {
     if (!conclusionCase) return;
@@ -102,10 +124,14 @@ export function FindingsScreen() {
     try {
       setIsSaving(true);
       setError(null);
-      await updateReport(reportId, { ...values, microscopic_description: trimmedDescription || null });
+      await updateReport(reportId, {
+        ...values,
+        microscopic_description: trimmedDescription || null,
+        content: microscopyContentColumn(microscopyContent),
+      });
       setFindings({ ...values, microscopic_description: trimmedDescription || undefined });
       setStep(5);
-      router.push('/report/conclusion');
+      router.push('/report/extra-scores');
     } catch (err) {
       setError(err instanceof AppError ? err.message : tc('genericError'));
     } finally {
@@ -129,6 +155,27 @@ export function FindingsScreen() {
             disabled={isSaving}
           />
         ))}
+
+        <DetailedFindingsForm disabled={isSaving} />
+
+        {generatedText && (
+          <>
+            <ChipGroup
+              label="Formato do texto da avaliação"
+              options={selectOptions(TEXT_STYLES)}
+              value={microscopyContent.text_style}
+              onChange={handleTextStyleChange}
+              disabled={isSaving}
+            />
+            <Button
+              label="Gerar texto pelos achados detalhados"
+              onPress={handleUseGeneratedText}
+              variant="secondary"
+              size="sm"
+              disabled={isSaving}
+            />
+          </>
+        )}
 
         <Input
           label={t('steps.findings.description')}
