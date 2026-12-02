@@ -5,7 +5,12 @@ web-build/
 
 # Skills/plugins do Claude Code instalados localmente — tooling, não código do app
 .agents/
-.claude/skills/
+.claude/skills/*
+# Skills versionadas no repo (LGPD Skills, ver .claude/skills/LGPD-SKILLS.md); as demais
+# skills locais continuam fora do git.
+!.claude/skills/lgpd-*/
+!.claude/skills/LGPD-SKILLS.md
+!.claude/skills/LGPD-SKILLS-LICENSE
 .claude/settings.local.json
 skills-lock.json
 
