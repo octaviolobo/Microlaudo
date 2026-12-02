@@ -43,9 +43,12 @@ https://:version.:project.pages.dev/*
 
 # Página inicial e o script dela não podem ficar presos em cache: o navegador
 # interno do Instagram segurava a versão antiga. Ao mudar o inicio.js, subir
-# também o ?v= em site/index.html.
+# também o ?v= em site/index.html (vale o mesmo para o landing.js).
 /
   Cache-Control: no-cache
 
 /inicio.js
+  Cache-Control: no-cache
+
+/landing.js
   Cache-Control: no-cache
