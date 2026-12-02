@@ -79,14 +79,15 @@ export const SAMPLE_ADEQUACIES = options([
   { value: 'inadequada', label: 'amostra inadequada para avaliação' },
 ]);
 
-// Grau lactobacilar (Donders, 2002): I = só lactobacilos; IIa = flora mista com
-// predomínio de lactobacilos; IIb = flora mista com predomínio de outras bactérias;
-// III = lactobacilos ausentes ou muito escassos.
+// Grau lactobacilar (Donders, 2002): I = lactobacilos numerosos, sem outras bactérias;
+// IIa = flora mista, com predomínio de lactobacilos; IIb = flora mista, com lactobacilos
+// muito reduzidos pelo aumento de outras bactérias; III = lactobacilos muito reduzidos ou
+// ausentes, substituídos por outras bactérias.
 export const LACTOBACILLARY_GRADES = options([
-  { value: 'I', label: 'grau lactobacilar I (predomínio absoluto de lactobacilos)', short: 'I — só lactobacilos' },
-  { value: 'IIa', label: 'grau lactobacilar IIa (flora mista com predomínio de lactobacilos)', short: 'IIa — mista, mais lactobacilos' },
-  { value: 'IIb', label: 'grau lactobacilar IIb (flora mista com predomínio de outras bactérias)', short: 'IIb — mista, mais outras bactérias' },
-  { value: 'III', label: 'grau lactobacilar III (lactobacilos ausentes ou muito escassos)', short: 'III — sem lactobacilos' },
+  { value: 'I', label: 'grau lactobacilar I (lactobacilos numerosos, sem outras bactérias)', short: 'I — só lactobacilos' },
+  { value: 'IIa', label: 'grau lactobacilar IIa (flora mista, com predomínio de lactobacilos)', short: 'IIa — mista, predomínio de lactobacilos' },
+  { value: 'IIb', label: 'grau lactobacilar IIb (flora mista, com lactobacilos muito reduzidos pelo aumento de outras bactérias)', short: 'IIb — mista, lactobacilos muito reduzidos' },
+  { value: 'III', label: 'grau lactobacilar III (lactobacilos muito reduzidos ou ausentes, substituídos por outras bactérias)', short: 'III — lactobacilos ausentes ou quase' },
 ]);
 
 // Quantidade semiquantitativa (mesma escala dos achados da tabela).

@@ -62,7 +62,7 @@ const CIBLEY_LABELS: Record<CibleyCriterion, string> = {
   cytolysis: 'Citólise (núcleos desnudos, restos citoplasmáticos)',
   few_leukocytes: 'Escassez de leucócitos',
   no_pathogens: 'Ausência de Trichomonas, Gardnerella (clue cells) e Candida',
-  discharge: 'Corrimento',
+  discharge: 'Quadro clínico compatível (corrimento, prurido, ardência, dispareunia ou disúria)',
 };
 
 function pointsOptions(item: DondersItem) {
@@ -104,8 +104,17 @@ export function ExtraScoresScreen() {
   const setStep = useReportStore((state) => state.setStep);
 
   const suggestedDonders = useMemo(
-    () => suggestDondersItems(currentReport?.lactobacilli, content.findings),
-    [currentReport?.lactobacilli, content.findings],
+    () =>
+      suggestDondersItems(
+        {
+          lactobacilli: currentReport?.lactobacilli,
+          cocci: currentReport?.cocci,
+          coccobacilliGramPos: currentReport?.coccobacilli_gram_pos,
+          coccobacilliGramNeg: currentReport?.coccobacilli_gram_neg,
+        },
+        content.findings,
+      ),
+    [currentReport, content.findings],
   );
   const suggestedCibley = useMemo(
     () =>
@@ -195,8 +204,9 @@ export function ExtraScoresScreen() {
           </Text>
           <Text style={styles.what}>
             <Text style={styles.whatLabel}>Como marcar: </Text>
-            exame a fresco, campo de 400x. São 5 itens de 0 a 2 pontos. Soma abaixo de 3: sem sinais; 3 a 4:
-            leve; 5 a 6: moderada; 7 ou mais: grave.
+            exame a fresco, de preferência em contraste de fase, campo de 400x. São 5 itens de 0 a 2 pontos.
+            Soma abaixo de 3: sem sinais; 3 a 4: leve; 5 a 6: moderada; 7 ou mais: grave. No Gram, os
+            leucócitos tóxicos não são avaliáveis com segurança.
           </Text>
           <ScoreReference score="donders" />
           {DONDERS_ITEMS.map((item) => (
@@ -233,7 +243,7 @@ export function ExtraScoresScreen() {
           <Text style={styles.what}>
             <Text style={styles.whatLabel}>O que é: </Text>
             ajuda a reconhecer a vaginose citolítica, em que o excesso de lactobacilos destrói as células
-            epiteliais (citólise).
+            epiteliais (citólise). É uma entidade ainda discutida na literatura.
           </Text>
           <Text style={styles.what}>
             <Text style={styles.whatLabel}>Como marcar: </Text>

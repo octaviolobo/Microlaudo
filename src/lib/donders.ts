@@ -49,34 +49,43 @@ export function calculateDondersScore(items: DondersItems): DondersResult | null
 
 const GRADE_POINTS: Record<LactobacillaryGrade, DondersPoints> = { I: 0, IIa: 0, IIb: 1, III: 2 };
 
-// Grau lactobacilar sugerido pela quantidade de lactobacilos da tabela de achados e pela
-// flora acessória, quando o médico ainda não marcou o grau nos achados detalhados.
+// Quantidades da tabela de achados usadas para sugerir o grau lactobacilar.
+export type FloraSource = {
+  lactobacilli?: FindingLevel | null;
+  cocci?: FindingLevel | null;
+  coccobacilliGramPos?: FindingLevel | null;
+  coccobacilliGramNeg?: FindingLevel | null;
+};
+
+// Grau lactobacilar sugerido quando o médico ainda não marcou o grau nos achados
+// detalhados. O grau compara lactobacilos com as outras bactérias, então só sugere quando
+// a ficha permite essa comparação sem ambiguidade:
+//   - lactobacilos ausentes → III;
+//   - lactobacilos numerosos e nenhuma outra bactéria (tabela e flora acessória) → I;
+//   - lactobacilos numerosos e outras bactérias só raras ou algumas → IIa.
+// O resto (ex.: IIb × III, que dependem do quanto os lactobacilos caíram) fica para o
+// médico escolher.
 export function suggestLactobacillaryGrade(
-  lactobacilli: FindingLevel | null | undefined,
+  flora: FloraSource,
   findings: Pick<MicroscopyDetailedFindings, 'lactobacillary_grade' | 'accessory_flora'>,
 ): LactobacillaryGrade | null {
   if (findings.lactobacillary_grade) return findings.lactobacillary_grade;
-  switch (lactobacilli) {
-    case 'numerosos':
-      return findings.accessory_flora === null || findings.accessory_flora === 'ausente' ? 'I' : 'IIa';
-    case 'alguns':
-      return 'IIa';
-    case 'raros':
-      return 'IIb';
-    case 'ausente':
-      return 'III';
-    default:
-      return null;
-  }
+  if (flora.lactobacilli === 'ausente') return 'III';
+  if (flora.lactobacilli !== 'numerosos') return null;
+
+  const others = [flora.cocci, flora.coccobacilliGramPos, flora.coccobacilliGramNeg];
+  if (others.some((level) => !level)) return null; // tabela incompleta: não dá para comparar
+  if (others.includes('numerosos')) return null;
+
+  const accessory = findings.accessory_flora;
+  const noOthers = others.every((level) => level === 'ausente') && (accessory === null || accessory === 'ausente');
+  return noOthers ? 'I' : 'IIa';
 }
 
 // Itens sugeridos a partir do que já foi preenchido. `null` = a ficha não tem dado
 // suficiente para aquele item; o médico escolhe na tela.
-export function suggestDondersItems(
-  lactobacilli: FindingLevel | null | undefined,
-  findings: MicroscopyDetailedFindings,
-): DondersItems {
-  const grade = suggestLactobacillaryGrade(lactobacilli, findings);
+export function suggestDondersItems(flora: FloraSource, findings: MicroscopyDetailedFindings): DondersItems {
+  const grade = suggestLactobacillaryGrade(flora, findings);
 
   let backgroundFlora: DondersPoints | null = null;
   if (findings.accessory_flora === 'ausente') backgroundFlora = 0;

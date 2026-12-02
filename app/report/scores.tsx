@@ -17,15 +17,17 @@ import { ScoreReference } from '@/components/report/microscopy/ScoreReference';
 import type { SelectOption } from '@/components/ui';
 import type { MorphotypeLevel } from '@/types/report';
 
-const MORPHOTYPE_OPTIONS: SelectOption[] = ['0', '1+', '2+', '3+', '4+'].map((level) => ({
-  label: level,
-  value: level,
-}));
+const MORPHOTYPE_LEVELS: MorphotypeLevel[] = ['0', '1+', '2+', '3+', '4+'];
 
 export function ScoresScreen() {
   const { t } = useTranslation('report');
   const { t: tc } = useTranslation('common');
   const { t: tClinical } = useTranslation('clinical');
+  // Escala de Nugent por campo de imersão: o rótulo traz a contagem de cada nível.
+  const morphotypeOptions: SelectOption[] = MORPHOTYPE_LEVELS.map((level) => ({
+    label: tClinical(`nugent.levels.${level}`),
+    value: level,
+  }));
 
   const reportId = useReportStore((state) => state.reportId);
   const currentReport = useReportStore((state) => state.currentReport);
@@ -123,21 +125,21 @@ export function ScoresScreen() {
           label={tClinical('nugent.morphotypes.lactobacillus')}
           value={lactobacillus}
           onValueChange={(v) => setLactobacillus(v as MorphotypeLevel)}
-          options={MORPHOTYPE_OPTIONS}
+          options={morphotypeOptions}
           disabled={isSaving}
         />
         <Select
           label={tClinical('nugent.morphotypes.gardnerella')}
           value={gardnerella}
           onValueChange={(v) => setGardnerella(v as MorphotypeLevel)}
-          options={MORPHOTYPE_OPTIONS}
+          options={morphotypeOptions}
           disabled={isSaving}
         />
         <Select
           label={tClinical('nugent.morphotypes.mobiluncus')}
           value={mobiluncus}
           onValueChange={(v) => setMobiluncus(v as MorphotypeLevel)}
-          options={MORPHOTYPE_OPTIONS}
+          options={morphotypeOptions}
           disabled={isSaving}
         />
 

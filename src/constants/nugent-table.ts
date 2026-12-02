@@ -17,11 +17,11 @@ export const NUGENT_TABLE: Record<'lactobacillus' | 'gardnerella' | 'mobiluncus'
     '3+': 3,
     '4+': 4,
   },
-  // Diretamente proporcional, máximo 2 pontos
+  // Bastonetes curvos gram-variáveis (Nugent 1991): 0 = 0; 1+ ou 2+ = 1; 3+ ou 4+ = 2
   mobiluncus: {
     '0': 0,
     '1+': 1,
-    '2+': 2,
+    '2+': 1,
     '3+': 2,
     '4+': 2,
   },

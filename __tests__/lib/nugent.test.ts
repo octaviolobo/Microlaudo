@@ -127,7 +127,7 @@ describe('calculateNugentScore', () => {
     expect(scoresByLevel).toEqual([0, 1, 2, 3, 4]);
   });
 
-  it('limita Mobiluncus a no máximo 2 pontos (3+ e 4+ ambos valem 2)', () => {
+  it('Mobiluncus segue Nugent 1991: 1+ e 2+ valem 1; 3+ e 4+ valem 2', () => {
     const scoresByLevel = LEVELS.map((level) => {
       const morphotypes: Morphotypes = {
         lactobacillus: '4+',
@@ -136,7 +136,7 @@ describe('calculateNugentScore', () => {
       };
       return calculateNugentScore(morphotypes).breakdown.mobiluncusPoints;
     });
-    expect(scoresByLevel).toEqual([0, 1, 2, 2, 2]);
+    expect(scoresByLevel).toEqual([0, 1, 1, 2, 2]);
   });
 
   it('garante que score nunca ultrapasse NUGENT_MAX_SCORE (10) para qualquer combinação', () => {
@@ -244,14 +244,14 @@ describe('pointsToMorphotypes', () => {
     });
   });
 
-  it('escolhe o MENOR nível quando o mapeamento de mobiluncus não é injetivo (2 pts → "2+", não "3+"/"4+")', () => {
-    const result = pointsToMorphotypes({ lactobacillus: null, gardnerella: null, mobiluncus: 2 });
-    expect(result).toEqual({ mobiluncus: '2+' });
+  it('escolhe o MENOR nível quando o mapeamento de mobiluncus não é injetivo (1 pt → "1+"; 2 pts → "3+")', () => {
+    expect(pointsToMorphotypes({ lactobacillus: null, gardnerella: null, mobiluncus: 1 })).toEqual({ mobiluncus: '1+' });
+    expect(pointsToMorphotypes({ lactobacillus: null, gardnerella: null, mobiluncus: 2 })).toEqual({ mobiluncus: '3+' });
   });
 
   it('reidrata todos os eixos simultaneamente a partir de pontos persistidos', () => {
     const result = pointsToMorphotypes({ lactobacillus: 1, gardnerella: 2, mobiluncus: 2 });
-    expect(result).toEqual({ lactobacillus: '3+', gardnerella: '2+', mobiluncus: '2+' });
+    expect(result).toEqual({ lactobacillus: '3+', gardnerella: '2+', mobiluncus: '3+' });
   });
 
   it('ignora (omite) um eixo cujos pontos não correspondem a nenhum nível da tabela', () => {

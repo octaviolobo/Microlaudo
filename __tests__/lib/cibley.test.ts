@@ -65,12 +65,27 @@ describe('suggestCibleyCriteria', () => {
     expect(suggestCibleyCriteria({ ...caseVC(), clueCells: null }).no_pathogens).toBeNull();
   });
 
-  it('corrimento só sai da queixa', () => {
+  it('quadro clínico sai da queixa; odor sozinho não conta', () => {
     const src = caseVC();
     src.content.clinical.complaints = ['prurido'];
+    expect(suggestCibleyCriteria(src).discharge).toBe(true);
+    src.content.clinical.complaints = ['odor'];
+    expect(suggestCibleyCriteria(src).discharge).toBe(false);
+    src.content.clinical.complaints = ['assintomatica'];
     expect(suggestCibleyCriteria(src).discharge).toBe(false);
     src.content.clinical.complaints = [];
     expect(suggestCibleyCriteria(src).discharge).toBeNull();
+  });
+
+  it('citólise discreta e grau IIa não são afirmados nem negados', () => {
+    const src = caseVC();
+    src.content.findings.cytolysis = 'discreta';
+    src.content.findings.lactobacillary_grade = 'IIa';
+    const r = suggestCibleyCriteria(src);
+    expect(r.cytolysis).toBeNull();
+    expect(r.increased_lactobacilli).toBeNull();
+    src.content.findings.lactobacillary_grade = 'IIb';
+    expect(suggestCibleyCriteria(src).increased_lactobacilli).toBe(false);
   });
 
   it('ficha vazia: nada sugerido', () => {

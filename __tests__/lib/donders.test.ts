@@ -51,22 +51,35 @@ describe('calculateDondersScore', () => {
 });
 
 describe('suggestLactobacillaryGrade', () => {
+  const none = { lactobacillary_grade: null, accessory_flora: null };
+  const clean = { cocci: 'ausente', coccobacilliGramPos: 'ausente', coccobacilliGramNeg: 'ausente' } as const;
+
   it('usa o grau marcado nos achados detalhados', () => {
-    expect(suggestLactobacillaryGrade('numerosos', { lactobacillary_grade: 'IIb', accessory_flora: null })).toBe('IIb');
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'numerosos' }, { lactobacillary_grade: 'IIb', accessory_flora: null })).toBe('IIb');
   });
 
-  it('deriva da quantidade de lactobacilos e da flora acessória', () => {
-    expect(suggestLactobacillaryGrade('numerosos', { lactobacillary_grade: null, accessory_flora: null })).toBe('I');
-    expect(suggestLactobacillaryGrade('numerosos', { lactobacillary_grade: null, accessory_flora: 'cocos' })).toBe('IIa');
-    expect(suggestLactobacillaryGrade('raros', { lactobacillary_grade: null, accessory_flora: null })).toBe('IIb');
-    expect(suggestLactobacillaryGrade('ausente', { lactobacillary_grade: null, accessory_flora: null })).toBe('III');
-    expect(suggestLactobacillaryGrade(undefined, { lactobacillary_grade: null, accessory_flora: null })).toBeNull();
+  it('lactobacilos ausentes → III', () => {
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'ausente' }, none)).toBe('III');
+  });
+
+  it('lactobacilos numerosos sem outras bactérias → I; com outras raras ou algumas → IIa', () => {
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'numerosos', ...clean }, none)).toBe('I');
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'numerosos', ...clean }, { ...none, accessory_flora: 'cocos' })).toBe('IIa');
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'numerosos', ...clean, cocci: 'alguns' }, none)).toBe('IIa');
+  });
+
+  it('não sugere quando a comparação é ambígua ou a tabela está incompleta', () => {
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'numerosos' }, none)).toBeNull();
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'numerosos', ...clean, coccobacilliGramNeg: 'numerosos' }, none)).toBeNull();
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'raros', ...clean }, none)).toBeNull();
+    expect(suggestLactobacillaryGrade({ lactobacilli: 'alguns', ...clean }, none)).toBeNull();
+    expect(suggestLactobacillaryGrade({}, none)).toBeNull();
   });
 });
 
 describe('suggestDondersItems', () => {
   it('ficha vazia: nada sugerido', () => {
-    expect(suggestDondersItems(undefined, createDefaultMicroscopyContent().findings)).toEqual(EMPTY);
+    expect(suggestDondersItems({}, createDefaultMicroscopyContent().findings)).toEqual(EMPTY);
   });
 
   it('caso de vaginite aeróbia moderada a partir dos achados detalhados', () => {
@@ -78,7 +91,7 @@ describe('suggestDondersItems', () => {
       accessory_flora: 'cocos' as const,
       parabasal_cells: 'menos_1' as const,
     };
-    const items = suggestDondersItems('raros', f);
+    const items = suggestDondersItems({ lactobacilli: 'raros' }, f);
     expect(items).toEqual({
       lactobacillary_grade: 1,
       leukocytes: 2,
@@ -91,12 +104,12 @@ describe('suggestDondersItems', () => {
 
   it('citólise sem flora acessória informada conta como flora de fundo 0', () => {
     const f = { ...createDefaultMicroscopyContent().findings, cytolysis: 'intensa' as const };
-    expect(suggestDondersItems(undefined, f).background_flora).toBe(0);
+    expect(suggestDondersItems({}, f).background_flora).toBe(0);
   });
 
   it('cocobacilos e flora mista não entram nas categorias de Donders', () => {
     const f = { ...createDefaultMicroscopyContent().findings, accessory_flora: 'cocobacilos' as const };
-    expect(suggestDondersItems(undefined, f).background_flora).toBeNull();
+    expect(suggestDondersItems({}, f).background_flora).toBeNull();
   });
 });
 

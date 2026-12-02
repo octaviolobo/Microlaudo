@@ -35,6 +35,8 @@ export const CONCLUSION_SHORTCUTS: { key: ConclusionShortcut; label: string }[] 
 export type ShortcutContext = {
   nugentScore?: number | null;
   nugentClassification?: NugentClassification | null;
+  // Critérios de Amsel positivos (0–4); null/undefined = Amsel não preenchido.
+  amselPositiveCount?: number | null;
   donders?: DondersResult | null;
   cibley?: CibleyResult | null;
   fungalElements?: FindingLevel | null;
@@ -46,6 +48,22 @@ function nugentSuffix(ctx: ShortcutContext): string {
   return ctx.nugentScore != null ? ` (escore de Nugent ${ctx.nugentScore}/10)` : '';
 }
 
+// Amsel 1983: vaginose bacteriana clínica com 3 ou mais dos 4 critérios.
+function amselPositive(ctx: ShortcutContext): boolean {
+  return ctx.amselPositiveCount != null && ctx.amselPositiveCount >= 3;
+}
+
+// Vaginose bacteriana: cita só o critério que a sustenta. Nugent 7–10 (laboratorial) e/ou
+// Amsel ≥ 3 (clínico); Nugent fora da faixa não entra, para o texto não se contradizer.
+function bacterialVaginosisBasis(ctx: ShortcutContext): string {
+  const parts: string[] = [];
+  if (ctx.nugentClassification === 'bacterial_vaginosis' && ctx.nugentScore != null) {
+    parts.push(`escore de Nugent ${ctx.nugentScore}/10`);
+  }
+  if (amselPositive(ctx)) parts.push(`${ctx.amselPositiveCount} de 4 critérios de Amsel`);
+  return parts.length ? ` (${parts.join(' e ')})` : '';
+}
+
 export function shortcutText(key: ConclusionShortcut, ctx: ShortcutContext = {}): string {
   switch (key) {
     case 'flora_1':
@@ -55,7 +73,7 @@ export function shortcutText(key: ConclusionShortcut, ctx: ShortcutContext = {})
     case 'flora_3':
       return `Flora vaginal tipo III, com escassez ou ausência de lactobacilos${nugentSuffix(ctx)}.`;
     case 'bacterial_vaginosis':
-      return `Achados compatíveis com vaginose bacteriana${nugentSuffix(ctx)}.`;
+      return `Achados compatíveis com vaginose bacteriana${bacterialVaginosisBasis(ctx)}.`;
     case 'aerobic_vaginitis': {
       const d = ctx.donders;
       if (d && d.classification !== 'none') {
@@ -64,11 +82,13 @@ export function shortcutText(key: ConclusionShortcut, ctx: ShortcutContext = {})
       return 'Achados compatíveis com vaginite aeróbia.';
     }
     case 'candidiasis':
-      return 'Presença de elementos fúngicos, achados compatíveis com candidíase vulvovaginal.';
+      // Levedura na lâmina também ocorre em colonização assintomática: o diagnóstico de
+      // candidíase depende dos sintomas.
+      return 'Presença de elementos fúngicos sugestivos de Candida sp.; na presença de sintomas, achados compatíveis com candidíase vulvovaginal.';
     case 'cytolytic_vaginosis':
       return 'Achados compatíveis com vaginose citolítica (critérios de Cibley & Cibley).';
     case 'atrophic_vaginitis':
-      return 'Achados compatíveis com vaginite atrófica.';
+      return 'Achados de atrofia epitelial (predomínio de células parabasais), compatíveis com vaginite atrófica; correlacionar com o contexto hormonal.';
     case 'trichomoniasis':
       return 'Presença de Trichomonas vaginalis, achados compatíveis com tricomoníase.';
     case 'clinical_correlation':
@@ -89,7 +109,8 @@ export function suggestedShortcuts(ctx: ShortcutContext): ConclusionShortcut[] {
   const out: ConclusionShortcut[] = [];
   if (ctx.nugentClassification === 'normal') out.push('flora_1');
   if (ctx.nugentClassification === 'intermediate') out.push('flora_2');
-  if (ctx.nugentClassification === 'bacterial_vaginosis') out.push('flora_3', 'bacterial_vaginosis');
+  if (ctx.nugentClassification === 'bacterial_vaginosis') out.push('flora_3');
+  if (ctx.nugentClassification === 'bacterial_vaginosis' || amselPositive(ctx)) out.push('bacterial_vaginosis');
   if (ctx.donders && ctx.donders.classification !== 'none') out.push('aerobic_vaginitis');
   if (present(ctx.fungalElements) || ctx.hasFungalForms) out.push('candidiasis');
   if (ctx.cibley?.compatible) out.push('cytolytic_vaginosis');

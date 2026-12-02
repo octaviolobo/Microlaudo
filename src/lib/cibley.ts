@@ -1,3 +1,4 @@
+import type { Complaint } from '@/constants/microscopy-options';
 import type { FindingLevel } from '@/types/report';
 import type { CibleyCriteria, MicroscopyContent } from '@/types/microscopy';
 
@@ -8,8 +9,10 @@ import type { CibleyCriteria, MicroscopyContent } from '@/types/microscopy';
 //   3. evidência de citólise (núcleos desnudos, restos citoplasmáticos)
 //   4. escassez de leucócitos
 //   5. ausência de Trichomonas, Gardnerella (clue cells) e Candida
-//   6. corrimento
-// Todos presentes = achados compatíveis com vaginose citolítica.
+//   6. quadro clínico compatível: corrimento e/ou sintomas (prurido, ardência,
+//      dispareunia, disúria). A chave salva continua `discharge`.
+// Todos presentes = achados compatíveis com vaginose citolítica. Critério conservador: o
+// artigo original não fixa um número mínimo, e a entidade ainda é discutida na literatura.
 
 export type CibleyCriterion = keyof CibleyCriteria;
 
@@ -48,6 +51,9 @@ export type CibleySource = {
   content: Pick<MicroscopyContent, 'clinical' | 'findings'>;
 };
 
+// Queixas compatíveis com vaginose citolítica (odor não é típico: o corrimento é inodoro).
+const CYTOLYTIC_COMPLAINTS: Complaint[] = ['corrimento', 'prurido', 'ardencia', 'dispareunia', 'disuria'];
+
 function present(level: FindingLevel | null | undefined): boolean | null {
   if (!level) return null;
   return level !== 'ausente';
@@ -61,11 +67,20 @@ export function suggestCibleyCriteria(src: CibleySource): CibleyCriteria {
 
   const ph = src.phValue != null && Number.isFinite(src.phValue) ? src.phValue >= 3.5 && src.phValue <= 4.5 : null;
 
+  // Grau I (lactobacilos numerosos, sem outras bactérias) = aumento; IIb e III = não.
+  // IIa e "alguns" não permitem afirmar nem negar.
   let increasedLactobacilli: boolean | null = null;
-  if (f.lactobacillary_grade) increasedLactobacilli = f.lactobacillary_grade === 'I';
-  else if (src.lactobacilli) increasedLactobacilli = src.lactobacilli === 'numerosos';
+  if (f.lactobacillary_grade) {
+    increasedLactobacilli = f.lactobacillary_grade === 'I' ? true : f.lactobacillary_grade === 'IIa' ? null : false;
+  } else if (src.lactobacilli) {
+    increasedLactobacilli =
+      src.lactobacilli === 'numerosos' ? true : src.lactobacilli === 'alguns' ? null : false;
+  }
 
-  const cytolysis = f.cytolysis ? f.cytolysis === 'moderada' || f.cytolysis === 'intensa' : null;
+  // Citólise discreta pode ser fisiológica (fase lútea): fica para o médico decidir.
+  let cytolysis: boolean | null = null;
+  if (f.cytolysis === 'moderada' || f.cytolysis === 'intensa') cytolysis = true;
+  else if (f.cytolysis === 'ausente') cytolysis = false;
 
   let fewLeukocytes: boolean | null = null;
   if (f.leukocyte_count) fewLeukocytes = f.leukocyte_count === 'ate_10';
@@ -79,7 +94,7 @@ export function suggestCibleyCriteria(src: CibleySource): CibleyCriteria {
     trich === null || clue === null || fungi === null ? (trich || clue || fungi ? false : null) : !(trich || clue || fungi);
 
   let discharge: boolean | null = null;
-  if (clinical.complaints.includes('corrimento')) discharge = true;
+  if (clinical.complaints.some((c) => CYTOLYTIC_COMPLAINTS.includes(c))) discharge = true;
   else if (clinical.complaints.length > 0) discharge = false;
 
   return {

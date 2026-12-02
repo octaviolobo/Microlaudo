@@ -50,7 +50,7 @@ describe('generateEvaluationSentences', () => {
   it('frases na ordem de leitura da lâmina', () => {
     expect(generateEvaluationSentences(filled())).toEqual([
       'Amostra adequada para avaliação.',
-      'Grau lactobacilar IIb (flora mista com predomínio de outras bactérias).',
+      'Grau lactobacilar IIb (flora mista, com lactobacilos muito reduzidos pelo aumento de outras bactérias).',
       'Células epiteliais: superficiais numerosas e intermediárias algumas.',
       'Células parabasais ausentes ou < 1%.',
       'Sem citólise.',

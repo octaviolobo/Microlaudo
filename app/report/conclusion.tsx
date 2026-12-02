@@ -78,6 +78,7 @@ export function ConclusionScreen() {
   const shortcutContext: ShortcutContext = {
     nugentScore: nugentResult?.score ?? null,
     nugentClassification: nugentResult?.classification ?? null,
+    amselPositiveCount: amselResult?.positiveCount ?? null,
     donders: dondersResult,
     cibley: cibleyResult,
     fungalElements: currentReport?.fungal_elements ?? null,
