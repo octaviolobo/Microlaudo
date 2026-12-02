@@ -1,8 +1,10 @@
 /* eslint-env browser */
 // Página inicial pública (site/index.html): entrada do hero, revelação ao rolar,
 // abas de recursos e demonstração de Amsel. Arquivo externo porque a CSP não
-// permite script inline (public/_headers). Carregado síncrono no <head> só para
-// marcar <html class="js"> antes da pintura; o resto espera o DOM.
+// permite script inline (public/_headers). Fica em /site/ porque a regra WAF
+// "Desafiar fora do Brasil" do Cloudflare só libera caminhos públicos listados
+// (/site/* entre eles); fora dela o navegador recebe o desafio no lugar do JS.
+// Carregado síncrono no <head> só para marcar <html class="js"> antes da pintura; o resto espera o DOM.
 document.documentElement.classList.add('js');
 
 document.addEventListener('DOMContentLoaded', () => {
