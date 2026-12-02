@@ -280,3 +280,31 @@ describe('pointsToMorphotypes', () => {
     }
   });
 });
+
+describe('correção do Mobiluncus (Nugent 1991)', () => {
+  it('Mobiluncus 2+ vale 1 ponto', () => {
+    const result = calculateNugentScore({ lactobacillus: '4+', gardnerella: '0', mobiluncus: '2+' });
+    expect(result.breakdown.mobiluncusPoints).toBe(1);
+    expect(result.score).toBe(1);
+  });
+
+  it('faixa 6 × 7: lacto 1+ (3) + gard 2+ (2) + mob 2+ (1) = 6, intermediária (antes dava 7, vaginose)', () => {
+    const result = calculateNugentScore({ lactobacillus: '1+', gardnerella: '2+', mobiluncus: '2+' });
+    expect(result.score).toBe(6);
+    expect(result.classification).toBe('intermediate');
+  });
+
+  it('com Mobiluncus 3+ o mesmo caso vai a 7, vaginose bacteriana', () => {
+    const result = calculateNugentScore({ lactobacillus: '1+', gardnerella: '2+', mobiluncus: '3+' });
+    expect(result.score).toBe(7);
+    expect(result.classification).toBe('bacterial_vaginosis');
+  });
+
+  it('laudo antigo salvo com 2 pontos de Mobiluncus reidrata como 3+ e mantém os 2 pontos', () => {
+    const morphotypes = pointsToMorphotypes({ lactobacillus: 3, gardnerella: 2, mobiluncus: 2 });
+    expect(morphotypes).toEqual({ lactobacillus: '1+', gardnerella: '2+', mobiluncus: '3+' });
+    const recalculated = calculateNugentScore(morphotypes as Morphotypes);
+    expect(recalculated.breakdown.mobiluncusPoints).toBe(2);
+    expect(recalculated.score).toBe(7);
+  });
+});
