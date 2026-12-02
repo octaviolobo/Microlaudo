@@ -2,7 +2,7 @@
 
 # 🔬 MicroLaudo
 
-**Geração assistida de laudos de microscopia vaginal para ginecologistas**
+**Geração assistida de laudos de microscopia vaginal e USG transvaginal para ginecologistas**
 
 Da lâmina ao PDF assinado em minutos — não em 15 minutos de Word.
 
@@ -11,6 +11,7 @@ Da lâmina ao PDF assinado em minutos — não em 15 minutos de Word.
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0%20strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth%20%2B%20Storage-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
 [![Platform](https://img.shields.io/badge/plataformas-iOS%20%7C%20Android%20%7C%20Web-informational)](#-plataformas)
+[![Site](https://img.shields.io/badge/web-microlaudo.com-0A7EA4)](https://microlaudo.com)
 [![License](https://img.shields.io/badge/uso-privado-lightgrey)](#-licença)
 
 [Sobre](#-sobre-o-projeto) •
@@ -27,13 +28,16 @@ Da lâmina ao PDF assinado em minutos — não em 15 minutos de Word.
 
 ## 📖 Sobre o projeto
 
-**MicroLaudo** é um aplicativo multiplataforma (iOS, Android e Web) que resolve um problema muito concreto do consultório de ginecologia: transformar o exame de microscopia de conteúdo vaginal em um **laudo em PDF profissional e padronizado** — sem passar por celular → computador → Word → colar fotos → formatar à mão.
+**MicroLaudo** é um aplicativo multiplataforma (iOS, Android e Web) que resolve um problema muito concreto do consultório de ginecologia: transformar o exame de microscopia de conteúdo vaginal (e, desde a Sprint USG, a ultrassonografia pélvica transvaginal) em um **laudo em PDF profissional e padronizado**, sem passar por celular → computador → Word → colar fotos → formatar à mão.
+
+Está em produção: versão web em **[microlaudo.com](https://microlaudo.com)** e app iOS publicado na App Store (aprovado em 27/11/2026). O MicroLaudo é ferramenta de apoio: escores e textos gerados são sugestões editáveis, e o médico revisa e assina o laudo.
 
 | | Antes | Com o MicroLaudo |
 |---|---|---|
 | ⏱️ Tempo por laudo | ~15 minutos | **~3 minutos** |
 | 📱 Fluxo | Foto no celular → transferir → template Word → formatar | Direto do celular ou navegador, do início ao fim |
-| 🧮 Cálculo de scores | Manual, sujeito a erro | **Score de Nugent e Critérios de Amsel calculados automaticamente** |
+| 🧮 Cálculo de scores | Manual, sujeito a erro | **Nugent, Amsel, Donders (vaginite aeróbia) e Cibley calculados automaticamente** |
+| 🩻 USG transvaginal | Texto digitado do zero | Campos estruturados → parágrafos gerados no padrão do laudo, com volume calculado |
 | 🗂️ Histórico | Pastas soltas / e-mail | Busca por paciente/data, laudos versionados |
 
 O produto foi desenhado com **linguagem ubíqua do domínio médico** (ver [`docs/modelo-dominio.md`](docs/modelo-dominio.md)), decisões arquiteturais documentadas ([`docs/DECISOES.md`](docs/DECISOES.md)) e uma auditoria de segurança própria ([`docs/analise-seguranca.md`](docs/analise-seguranca.md)) — não é só um CRUD com upload de imagem.
@@ -42,21 +46,32 @@ O produto foi desenhado com **linguagem ubíqua do domínio médico** (ver [`doc
 
 ## 🩺 Como funciona
 
-O core do produto é um **wizard de 6 passos** que gera um laudo completo:
+### Laudo de microscopia vaginal: wizard de 7 etapas
 
 ```
-1. Dados do paciente   →  2. Fotos da lâmina   →  3. Achados microscópicos
-        (1 a 3 fotos, upload para Storage)         (11 campos qualitativos)
+1. Paciente            →  2. Fotos da lâmina      →  3. Nugent & Amsel
+   + contexto clínico       1 a 3 fotos (câmera ou     calculados ao vivo,
+   (opcional)               galeria) + coloração       com "Ver referência"
 
-4. Scores               →  5. Conclusão          →  6. Preview + PDF
-   Nugent + Amsel            texto livre +             download, assinatura
-   calculados ao vivo        referência bibliográfica  digital e finalização
+4. Achados             →  5. Escores complementares →  6. Conclusão       →  7. Preview + PDF
+   tabela + achados          Donders e Cibley,           atalhos + inserção    download/compartilhar,
+   detalhados → texto        "Incluir no laudo"          das referências       finalização e revisões
 ```
 
-- **Score de Nugent** — calculado automaticamente a partir de 3 morfotipos (*Lactobacillus*, *Gardnerella/Bacteroides*, *Mobiluncus*) observados na coloração de Gram, classificando a flora em normal / intermediária / vaginose bacteriana.
-- **Critérios de Amsel** — 4 sinais clínicos (corrimento homogêneo, *whiff test*, clue cells > 20%, pH > 4,5); ≥ 3 positivos fecha o diagnóstico.
-- **PDF adaptativo** — se o médico preencheu dados de clínica (nome, CNPJ, endereço, logo), o laudo sai com cabeçalho/rodapé institucional; se não, sai limpo, apenas com os dados do médico.
-- **Edição pós-finalização** — laudo finalizado pode voltar a rascunho, gerar um novo PDF e incrementar o número da revisão, sem consumir cota de trial novamente.
+- **Score de Nugent (1991)**: 3 morfotipos (*Lactobacillus*, *Gardnerella/Bacteroides*, *Mobiluncus*) na coloração de Gram; flora normal / intermediária / vaginose bacteriana. É uma coluna gerada pelo próprio Postgres.
+- **Critérios de Amsel (1983)**: corrimento homogêneo, *whiff test*, clue cells > 20%, pH > 4,5; ≥ 3 positivos.
+- **Escore de vaginite aeróbia de Donders (2002)** e **critérios de Cibley & Cibley (1991)**: sugeridos a partir da ficha, editáveis, entram no laudo só se o médico marcar.
+- **Texto da avaliação gerado** a partir dos achados detalhados (em tópicos ou corrido) e **atalhos de conclusão** (Flora I/II/III, VB, vaginite aeróbia, candidíase, vaginose citolítica, atrófica, tricomoníase…). Tudo opcional: quem não preenche a ficha nova gera o mesmo laudo de antes. Regras em [`docs/spec-microscopia-completa.md`](docs/spec-microscopia-completa.md).
+
+### Laudo de USG pélvica transvaginal: 4 etapas
+
+`Paciente → Análise (campos estruturados) → Texto (gerado e editável) → Preview + PDF`. Útero, colo, endométrio, ovários e cavidade pélvica viram parágrafos no padrão do laudo (caixa alta), com volume pelo elipsoide (`C × AP × T × 0,52`). Spec em [`docs/spec-usg-transvaginal.md`](docs/spec-usg-transvaginal.md).
+
+### Comum aos dois
+
+- **PDF adaptativo**: com dados de clínica (nome, CNPJ, endereço, logo), sai com cabeçalho/rodapé institucional; sem eles, sai limpo, só com os dados do médico.
+- **Edição pós-finalização**: laudo finalizado volta a rascunho, gera novo PDF e incrementa a revisão, sem consumir a cota grátis de novo.
+- **Integração ProDoctor** (opcional, liberada por médico): autofill de paciente e médico solicitante.
 
 ---
 
@@ -68,7 +83,9 @@ O core do produto é um **wizard de 6 passos** que gera um laudo completo:
 | Navegação | **Expo Router** (file-based) | Roteamento tipado (`typedRoutes`), funciona igual em mobile e web |
 | Estado global | **Zustand 4** | Stores enxutas (`authStore`, `reportStore`, `doctorStore`, `subscriptionStore`) sem boilerplate de Redux |
 | Backend / BaaS | **Supabase** (Postgres + Auth + Storage + Edge Functions) | RLS resolve isolamento multi-tenant e LGPD nativamente, sem servidor próprio |
-| Geração de PDF | **jsPDF** (client-side, desenho imperativo) | Ver [decisão documentada](#-decisões-técnicas-de-destaque) — trocado de `@react-pdf/renderer` após quebra de bundling no Metro |
+| Geração de PDF | **jsPDF** (client-side, desenho imperativo) + **expo-print** (USG no mobile) | Ver [decisão documentada](#-decisões-técnicas-de-destaque) — trocado de `@react-pdf/renderer` após quebra de bundling no Metro |
+| Cobrança | **Asaas** (web, via Edge Functions) + **RevenueCat / App Store IAP** (iOS) | O status da assinatura é decidido no servidor (webhooks), nunca no client |
+| Hospedagem web | **Cloudflare Pages** + Turnstile + Email Routing | Domínio `microlaudo.com`; landing estática em `site/`, Política e Termos gerados no build |
 | Internacionalização | **react-i18next** | PT-BR como padrão, `common` / `report` / `clinical` como namespaces, pronto para novos idiomas |
 | Tipagem | **TypeScript 6.0 (strict)** | Zero `any` implícito; tipos do banco gerados via `supabase gen types` |
 | Linting / formatação | ESLint + Prettier + `eslint-config-expo` | |
@@ -88,34 +105,46 @@ Cliente (Expo — iOS / Android / Web)
 │  ┌───────────┐  ┌────────────┐  ┌────────────┐ │
 │  │   Auth    │  │  Postgres  │  │  Storage   │ │
 │  │ email/pwd │  │ RLS FORCE  │  │ 3 buckets  │ │
-│  │           │  │ 4 tabelas  │  │  privados  │ │
-│  └───────────┘  └────────────┘  └────────────┘ │
+│  │ Google    │  │ 6 tabelas  │  │  privados  │ │
+│  │ Apple     │  └────────────┘  └────────────┘ │
+│  └───────────┘  ┌────────────────────────────┐ │
+│                 │  Edge Functions (Deno)     │ │
+│                 │  billing-* · apple-sync ·  │ │
+│                 │  revenuecat-webhook ·      │ │
+│                 │  delete-account ·          │ │
+│                 │  prodoctor-patients        │ │
+│                 └────────────────────────────┘ │
 └───────────────────────────────────────────────┘
+        ▲                          ▲
+  Asaas (webhook)       RevenueCat / App Store (webhook)
 ```
+
+Projeto na região São Paulo, plano Pro (backups diários). As Edge Functions **não** são publicadas pelo merge: o deploy é manual, a partir do `master`.
 
 **Modelo de dados** (ver diagrama completo em [`arquitetura-microlaudo.mermaid`](arquitetura-microlaudo.mermaid) e domínio em [`docs/modelo-dominio.md`](docs/modelo-dominio.md)):
 
 - `doctors` — perfil do médico (nome, CRM, RQE, dados opcionais de clínica), criado automaticamente no signup via trigger.
-- `reports` — o laudo em si; `nugent_score` é uma **coluna gerada** pelo próprio Postgres a partir dos morfotipos.
+- `reports` — o laudo em si, com `report_type` (`microscopia` | `usg_transvaginal`) e `content` JSONB para os campos específicos de cada tipo; `nugent_score` é uma **coluna gerada** pelo próprio Postgres a partir dos morfotipos.
 - `report_images` — fotos da lâmina, com constraint de máx. 3 por laudo.
 - `audit_log` — trilha de auditoria *append-only*.
+- `subscriptions` e `billing_events` — assinatura (Asaas ou Apple) e eventos de webhook idempotentes; o paywall (1 laudo grátis) é aplicado no banco.
 - **3 buckets privados** no Storage (`report-images`, `report-pdfs`, `doctor-assets`), acessados exclusivamente via URLs assinadas.
 
 Camadas no código (`src/`):
 
 ```
 src/
-├── lib/          # Lógica pura, sem I/O — nugent.ts, amsel.ts, reportPdf.ts (100% testável)
-├── services/      # Efeitos colaterais — chamadas ao Supabase (auth, reports, images, pdf, profile)
-├── stores/        # Estado global (Zustand)
-├── components/    # UI reutilizável (ui/ = design system, report/ = específicos do wizard)
-├── hooks/         # Hooks (useAuth, etc.)
-├── constants/     # theme.ts (design tokens), tabelas clínicas (Nugent, achados, planos)
-├── i18n/          # Traduções PT-BR / EN
+├── lib/          # Lógica pura, sem I/O — nugent, amsel, donders, cibley, usgVolume, textos e PDFs
+├── services/     # Efeitos colaterais — Supabase (auth, reports, images, pdf, profile, billing) e RevenueCat
+├── stores/       # Estado global (Zustand)
+├── components/   # UI reutilizável (ui/ = design system, report/ = wizard, billing/, legal/, auth/)
+├── hooks/        # Hooks (useAuth, etc.)
+├── constants/    # theme.ts (design tokens), tabelas clínicas, opções de USG, referências, planos
+├── i18n/         # Traduções PT-BR / EN
 └── types/         # Tipos de domínio + database.ts gerado do schema Supabase
 ```
 
-A separação **`lib/` (puro) vs. `services/` (I/O)** foi uma decisão deliberada: o cálculo do Score de Nugent e a montagem do PDF não dependem de rede nem de Supabase — podem ser testados isoladamente.
+A separação **`lib/` (puro) vs. `services/` (I/O)** foi uma decisão deliberada: os escores, os textos gerados e a montagem do PDF não dependem de rede nem de Supabase — podem ser testados isoladamente.
 
 ---
 
@@ -123,11 +152,13 @@ A separação **`lib/` (puro) vs. `services/` (I/O)** foi uma decisão deliberad
 
 O projeto passou por uma auditoria de segurança própria orientada a OWASP (checklist completo em [`docs/analise-seguranca.md`](docs/analise-seguranca.md)). Alguns pontos:
 
-- **Row Level Security com `FORCE`** em todas as 4 tabelas — cada médico só enxerga seus próprios laudos, mesmo com `service_role` mal configurada.
+- **Row Level Security com `FORCE`** em todas as tabelas — cada médico só enxerga seus próprios laudos, mesmo com `service_role` mal configurada.
 - **Buckets de Storage 100% privados** — fotos de lâmina, assinaturas, logos e PDFs só são acessíveis via *signed URLs* de curta duração, nunca por URL pública.
 - **Erros nunca vazam detalhes internos** — camada `AppError` mapeia toda falha para chaves de i18n; a causa técnica original nunca chega à UI.
 - **Segredos fora do controle de versão** — `.env` e `.mcp.json` no `.gitignore`; um vazamento de token de API já foi identificado e corrigido durante o desenvolvimento (ver histórico em [`docs/PROGRESSO.md`](docs/PROGRESSO.md), Sessão 3).
-- **LGPD por design** — exclusão de conta com remoção total de dados prevista no escopo (RF22), dados sensíveis de paciente nunca saem do Postgres com RLS.
+- **Colunas administrativas protegidas** — status da assinatura, cota grátis e flag do ProDoctor só mudam pelo servidor (trigger + webhooks autenticados por token).
+- **Borda na Cloudflare** — CSP restrita, Turnstile no login/cadastro da web e regra de WAF para tráfego de fora do Brasil.
+- **LGPD por design** — exclusão de conta com remoção total de dados (Edge Function `delete-account`); Política de Privacidade e Termos publicados em [`/privacidade`](https://microlaudo.com/privacidade) e [`/termos`](https://microlaudo.com/termos).
 
 ---
 
@@ -159,6 +190,7 @@ npm install
 # 2. Configurar variáveis de ambiente
 cp .env.example .env
 # preencher EXPO_PUBLIC_SUPABASE_URL e EXPO_PUBLIC_SUPABASE_ANON_KEY
+# opcionais: EXPO_PUBLIC_TURNSTILE_SITE_KEY, EXPO_PUBLIC_BILLING_CHECKOUT=1
 
 # 3. Aplicar as migrations no seu projeto Supabase
 #    Projeto novo e vazio: npx supabase db push
@@ -176,7 +208,8 @@ npm run dev:web     # atalho direto para a web
 |---|---|
 | `npm run dev` / `npm run dev:web` | Sobe o servidor de desenvolvimento Expo |
 | `npm run build:ios` / `npm run build:android` | Build de produção via EAS |
-| `npm run build:web` | Export estático da versão web |
+| `npm run build:web` | Export estático da web + Política/Termos + landing page (deploy no Cloudflare Pages) |
+| `npm run build:legal` | Só gera o HTML da Política e dos Termos |
 | `npm run lint` | ESLint em todo o projeto |
 | `npm run types` | Checagem de tipos (`tsc --noEmit`) |
 | `npm run verify` | `lint` + `types` juntos (gate de qualidade) |
@@ -192,9 +225,9 @@ npm run dev:web     # atalho direto para a web
 
 | Plataforma | Status |
 |---|---|
-| 🌐 Web | Fluxo completo testado end-to-end (login → 6 steps do laudo → PDF → histórico) |
-| 🤖 Android | Suportado pelo Expo; build via EAS configurado (`eas.json`) |
-| 🍎 iOS | Suportado pelo Expo; build via EAS configurado (`eas.json`) |
+| 🌐 Web | Em produção em [microlaudo.com](https://microlaudo.com), com cobrança pelo Asaas |
+| 🍎 iOS | Publicado na App Store (aprovado em 27/11/2026), assinatura pela App Store via RevenueCat |
+| 🤖 Android | Suportado pelo Expo, build via EAS configurado; publicação na Google Play pendente |
 
 ---
 
@@ -203,31 +236,29 @@ npm run dev:web     # atalho direto para a web
 O desenvolvimento é sessão a sessão, com progresso registrado de forma transparente em [`docs/PROGRESSO.md`](docs/PROGRESSO.md) — incluindo bugs encontrados, decisões revertidas e pendências reais, não só o que "deu certo".
 
 **Concluído:**
-- ✅ Autenticação (Supabase Auth) com guards de rota + login social Google (OAuth PKCE) e Entrar com Apple e tela de completar perfil
-- ✅ Schema completo no Postgres com RLS `FORCE` + 3 buckets de Storage privados
-- ✅ Colunas administrativas de `doctors` (`subscription_status`, `trial_reports_used`, `prodoctor_enabled`) protegidas por trigger contra alteração pelo próprio médico
+- ✅ Autenticação (Supabase Auth): e-mail/senha, Google (OAuth PKCE) e Entrar com Apple, Turnstile na web e tela de completar perfil
+- ✅ Schema no Postgres com RLS `FORCE`, 3 buckets privados e colunas administrativas travadas por trigger
 - ✅ Design system próprio (WCAG AAA) com tokens em `src/constants/theme.ts`
-- ✅ Wizard completo de criação de laudo (6 steps) com persistência real
-- ✅ Cálculo de Score de Nugent e Critérios de Amsel, com sugestão automática de conclusão
-- ✅ Geração de PDF real com upload para Storage e download assinado (web e mobile)
-- ✅ Histórico de laudos: lista, visualização, edição e retomada de rascunhos
+- ✅ Laudo de microscopia completo (7 etapas): Nugent, Amsel, Donders, Cibley, achados detalhados, texto gerado, atalhos de conclusão e referências
+- ✅ Laudo de USG pélvica transvaginal (web e mobile)
+- ✅ Fotos pela câmera ou galeria; PDF com upload para o Storage e download/compartilhamento (web e mobile)
+- ✅ Histórico: lista, visualização, edição, revisões e retomada de rascunhos
 - ✅ Perfil do médico (dados pessoais, clínica, idioma, logo e assinatura)
-- ✅ Exclusão de conta (LGPD) via Edge Function `delete-account`
-- ✅ Integração ProDoctor (autofill de paciente e médico solicitante), liberada por médico via flag `prodoctor_enabled`
-- ✅ Testes unitários (Nugent, Amsel, datas, validação, erros, templates de conclusão, ProDoctor) e pipeline de lint corrigido
-- ✅ Upgrade para Expo SDK 57 e EAS Build configurado
+- ✅ Monetização: 1 laudo grátis, planos de R$ 39,90/mês e R$ 399,90/ano, Asaas na web e App Store no iOS, paywall no banco
+- ✅ Domínio `microlaudo.com`, landing page, Política de Privacidade e Termos de Uso publicados; e-mail transacional com domínio próprio
+- ✅ App iOS aprovado e publicado na App Store
+- ✅ Exclusão de conta (LGPD) e integração ProDoctor por flag
+- ✅ Supabase em São Paulo, plano Pro com backups diários
+- ✅ Testes unitários (escores, textos gerados, PDFs, USG, validação, cobrança, stores)
 
-**Em aberto (transparência total, sem esconder dívida técnica):**
-- ⏳ Câmera nativa na captura de fotos (hoje só galeria/seleção de arquivo)
-- ⏳ Credenciais reais do OAuth (Google Cloud Console / Meta for Developers) e teste de ponta a ponta do login social
-- ⏳ Primeiro build nativo (`eas build`) + ciclo de TestFlight / teste interno no Android
-- ⏳ Ícones e splash definitivos (hoje placeholders)
-- ⏳ Monetização (RevenueCat/Stripe) — `subscription_status`/`trial_reports_used` só podem ser alterados pelo servidor
-- ⏳ Domínio, hospedagem pública da versão web, Política de Privacidade e Termos publicados
-- ⏳ Contas e assets das lojas (Apple Developer, Google Play)
-- ⏳ Monitoramento de erros (Sentry) e atualizações OTA (EAS Update)
+**Em aberto:**
+- ⏳ Publicação na Google Play
+- ⏳ Revisão clínica dos textos e atalhos da microscopia completa
+- ⏳ NFS-e automática e revisão jurídica da Política e dos Termos
+- ⏳ Monitoramento de erros (Sentry, sem dado de paciente) e atualizações OTA (EAS Update)
+- ⏳ Features futuras: personalização do laudo, plano empresa, assinatura digital ICP-Brasil (ver [`docs/backlog.md`](docs/backlog.md))
 
-O checklist completo de lançamento está em [`docs/PROGRESSO.md`](docs/PROGRESSO.md) (Sessão 15).
+O histórico sessão a sessão está em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ---
 
@@ -235,13 +266,14 @@ O checklist completo de lançamento está em [`docs/PROGRESSO.md`](docs/PROGRESS
 
 ```
 microlaudo/
-├── app/            # Telas (Expo Router) — (auth)/, (tabs)/, report/
+├── app/            # Telas (Expo Router) — (auth)/, (tabs)/, report/, report-usg/, plans
 ├── src/            # Código-fonte (lib, services, stores, components, hooks, i18n, types)
-├── supabase/       # Migrations SQL versionadas + config do Supabase CLI
+├── supabase/       # Migrations SQL (001–018), Edge Functions e config do Supabase CLI
+├── site/           # Landing page estática (microlaudo.com)
 ├── design-system/  # Design system documentado (tokens, telas de referência)
 ├── docs/           # Arquitetura, modelo de domínio, decisões, backlog, auditoria de segurança
 ├── __tests__/      # Testes Jest
-└── scripts/        # Automações de terminal (setup, seed, deploy)
+└── scripts/        # Build da web (Política/Termos, assets, landing), setup e seed
 ```
 
 Documentação de apoio para quem quiser entender o projeto a fundo:
@@ -251,6 +283,9 @@ Documentação de apoio para quem quiser entender o projeto a fundo:
 - [`docs/DECISOES.md`](docs/DECISOES.md) — ADRs (Architecture Decision Records)
 - [`docs/analise-seguranca.md`](docs/analise-seguranca.md) — checklist OWASP e superfícies de ataque
 - [`docs/estrutura-pastas.md`](docs/estrutura-pastas.md) — justificativa de cada pasta do projeto
+- [`docs/spec-microscopia-completa.md`](docs/spec-microscopia-completa.md) e [`docs/spec-usg-transvaginal.md`](docs/spec-usg-transvaginal.md) — regras clínicas de cada laudo
+- [`docs/pagamentos-asaas.md`](docs/pagamentos-asaas.md) e [`docs/pagamentos-apple.md`](docs/pagamentos-apple.md) — cobrança na web e no iOS
+- [`docs/deploy-cloudflare.md`](docs/deploy-cloudflare.md) — deploy da web, domínio e e-mail
 - [`CONVENTIONS.md`](CONVENTIONS.md) — convenções de nomenclatura, tipagem e banco de dados
 
 ---
