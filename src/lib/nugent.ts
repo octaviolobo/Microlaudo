@@ -11,7 +11,7 @@ export function classifyNugentScore(score: number): NugentClassification {
 }
 
 // Conversão inversa (pontos → nível qualitativo) para reidratar a UI ao editar um laudo
-// já finalizado. A tabela do mobiluncus não é injetiva (2+, 3+, 4+ → 2 pts): escolhemos
+// já finalizado. A tabela do mobiluncus não é injetiva (1+ e 2+ → 1 pt; 3+ e 4+ → 2 pts): escolhemos
 // o MENOR nível cujo valor corresponde aos pontos armazenados. O médico pode ajustar antes
 // de re-finalizar. Retorna `undefined` para o eixo quando não há valor persistido.
 export function pointsToMorphotypes(points: {

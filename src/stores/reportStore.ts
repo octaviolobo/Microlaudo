@@ -160,8 +160,9 @@ export const useReportStore = create<ReportState>((set) => ({
 
   hydrate: (report) => {
     // Reconstrói morfotipos qualitativos a partir dos pontos salvos (best-effort).
-    // A conversão do mobiluncus é ambígua (2+, 3+, 4+ → 2 pts), então pointsToMorphotypes
-    // escolhe o menor nível equivalente. O médico pode ajustar antes de re-finalizar.
+    // A conversão do mobiluncus é ambígua (1+ e 2+ → 1 pt; 3+ e 4+ → 2 pts), então
+    // pointsToMorphotypes escolhe o menor nível equivalente. O médico pode ajustar antes de
+    // re-finalizar.
     const morphotypes = pointsToMorphotypes({
       lactobacillus: report.nugent_lactobacillus,
       gardnerella: report.nugent_gardnerella,
