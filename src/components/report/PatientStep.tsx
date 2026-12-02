@@ -29,7 +29,9 @@ import { formatCpf, formatSusCard } from '@/lib/format';
 import { validateCpf, validateSusCard } from '@/lib/validation';
 import { Colors, Typography, Spacing, Radius } from '@/constants/theme';
 
+import type { ReactNode } from 'react';
 import type { ProDoctorPatientSummary } from '@/services/prodoctor';
+import type { ReportUpdate } from '@/types/database';
 import type { PatientData, ReportType } from '@/types/report';
 
 function today() {
@@ -50,6 +52,10 @@ type PatientStepProps = {
   dateLabelKey?: string;
   // CPF e cartão SUS opcionais (laudo de USG — ver docs/spec-usg-transvaginal.md §5).
   showDocuments?: boolean;
+  // Bloco extra do tipo de laudo, abaixo dos dados da paciente (ex.: contexto clínico da
+  // microscopia) e os campos que ele salva junto com a paciente.
+  extraSection?: ReactNode;
+  getExtraPatch?: () => ReportUpdate;
 };
 
 export function PatientStep({
@@ -58,6 +64,8 @@ export function PatientStep({
   totalSteps,
   dateLabelKey = 'steps.patient.collectionDate',
   showDocuments = false,
+  extraSection,
+  getExtraPatch,
 }: PatientStepProps) {
   const { t } = useTranslation('report');
   const { t: tc } = useTranslation('common');
@@ -232,9 +240,14 @@ export function PatientStep({
         validateCpf(patientData.patient_cpf);
         validateSusCard(patientData.patient_sus_card);
       }
-      const saved = reportId
-        ? await updateReport(reportId, patientData)
+      const extraPatch = getExtraPatch?.() ?? {};
+      let saved = reportId
+        ? await updateReport(reportId, { ...patientData, ...extraPatch })
         : await createReport(patientData, reportType);
+      // Laudo novo: os campos extras vão num update logo depois da criação.
+      if (!reportId && Object.values(extraPatch).some((v) => v != null)) {
+        saved = await updateReport(saved.id, extraPatch);
+      }
 
       if (!reportId) setReportId(saved.id);
       setPatientData({
@@ -342,6 +355,8 @@ export function PatientStep({
             />
           </>
         )}
+
+        {extraSection}
 
         {error && <MessageBox message={error} type="error" />}
       </ScrollView>

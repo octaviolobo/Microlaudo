@@ -12,6 +12,7 @@ import { evaluateAmsel } from '@/lib/amsel';
 import { AppError } from '@/lib/errors';
 import { Colors, Typography, Spacing } from '@/constants/theme';
 import { stepStyles as s } from '@/components/report/stepStyles';
+import { ScoreReference } from '@/components/report/microscopy/ScoreReference';
 
 import type { SelectOption } from '@/components/ui';
 import type { MorphotypeLevel } from '@/types/report';
@@ -116,6 +117,7 @@ export function ScoresScreen() {
 
         <Text style={scoreStyles.sectionTitle}>{tClinical('nugent.title')}</Text>
         <Text style={scoreStyles.subtitle}>{tClinical('nugent.subtitle')}</Text>
+        <ScoreReference score="nugent" />
 
         <Select
           label={tClinical('nugent.morphotypes.lactobacillus')}
@@ -150,6 +152,7 @@ export function ScoresScreen() {
 
         <Text style={scoreStyles.sectionTitle}>{tClinical('amsel.title')}</Text>
         <Text style={scoreStyles.subtitle}>{tClinical('amsel.subtitle')}</Text>
+        <ScoreReference score="amsel" />
 
         <Checkbox
           label={tClinical('amsel.criteria.homogeneous_discharge')}

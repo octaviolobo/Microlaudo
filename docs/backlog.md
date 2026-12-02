@@ -222,6 +222,8 @@ Lista atualizada em 30/11/2026. Sem ordem de prioridade nem prazo; o escopo de c
 
 ### Microscopia mais completa
 
+Implementada na branch `feat/microscopia-completa` (PR aguardando revisão; especificação em `docs/spec-microscopia-completa.md`). O "Score de Dong" foi implementado como o escore de vaginite aeróbia de Donders (2002).
+
 - [ ] **Score de Dong (vaginite aeróbia)** — lactobacilos (graus I, IIa, IIb, III), leucócitos, flora acessória, células parabasais e itens clínicos; sugerir os itens a partir do que já foi preenchido na ficha.
 - [ ] **Critérios de Cibley e Cibley (vaginose citolítica)** — critérios lidos da própria ficha (pH, lactobacilos, citólise, ausência de fungos e de outros patógenos, leucócitos, corrimento).
 - [ ] **Achados detalhados** — adequação da amostra; tipos celulares (superficiais, intermediárias, parabasais); citólise; flora acessória (tipo e quantidade); leucócitos; elementos fúngicos (blastoconídeos, hifas, pseudo-hifas); tricomonas, hemácias, espermatozoides, leptothrix. Texto da avaliação gerado automaticamente, em tópicos ou corrido.

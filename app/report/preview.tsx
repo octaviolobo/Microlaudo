@@ -9,6 +9,10 @@ import { Button, MessageBox } from '@/components/ui';
 import { useReportStore } from '@/stores/reportStore';
 import { finalizeReport, getReport, updateReport } from '@/services/reports';
 import { listReportImages, getSignedImageUrl } from '@/services/images';
+import { evaluateCibley, hasAnyCibleyCriterion } from '@/lib/cibley';
+import { calculateDondersScore } from '@/lib/donders';
+import { parseMicroscopyContent } from '@/lib/microscopyContent';
+import { cibleyResultText, clinicalContextLines, dondersResultText } from '@/lib/microscopyText';
 import { generateAndUploadReportPdf, getSignedPdfUrl } from '@/services/pdf';
 import { classifyNugentScore } from '@/lib/nugent';
 import { evaluateAmsel } from '@/lib/amsel';
@@ -48,6 +52,7 @@ export function PreviewScreen() {
 
   const [report, setReport] = useState<ReportRow | null>(null);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [photoSlots, setPhotoSlots] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -67,6 +72,7 @@ export function PreviewScreen() {
         setReport(data);
         const urls = await Promise.all(images.map((img) => getSignedImageUrl(img.image_url)));
         setPhotoUrls(urls);
+        setPhotoSlots(images.map((img) => img.sort_order));
       } catch {
         setError(tc('genericError'));
       } finally {
@@ -95,7 +101,7 @@ export function PreviewScreen() {
       const finalized = await finalizeReport(reportId);
       if (!finalized.pdf_url || isDirty) {
         try {
-          await generateAndUploadReportPdf(finalized, photoUrls);
+          await generateAndUploadReportPdf(finalized, photoUrls, photoSlots);
         } catch (pdfErr) {
           // O laudo já foi finalizado no banco — não faz sentido travar o
           // usuário numa tela de erro por uma falha na geração do PDF em si
@@ -141,7 +147,7 @@ export function PreviewScreen() {
     try {
       setIsGeneratingPdf(true);
       setError(null);
-      const path = report.pdf_url ?? (await generateAndUploadReportPdf(report, photoUrls));
+      const path = report.pdf_url ?? (await generateAndUploadReportPdf(report, photoUrls, photoSlots));
       setReport((prev) => (prev ? { ...prev, pdf_url: path } : prev));
       const url = await getSignedPdfUrl(path);
       const fileName = pdfFileName('laudo-microscopia', report.patient_name);
@@ -172,10 +178,18 @@ export function PreviewScreen() {
     ph_above_45: report.amsel_ph_above_45,
   });
 
+  // Ficha completa (migration 018): vazia em laudos antigos.
+  const microscopyContent = parseMicroscopyContent(report.content);
+  const contextLines = clinicalContextLines(microscopyContent.clinical);
+  const dondersResult = calculateDondersScore(microscopyContent.donders);
+  const cibleyResult = hasAnyCibleyCriterion(microscopyContent.cibley)
+    ? evaluateCibley(microscopyContent.cibley)
+    : null;
+
   return (
     <View style={s.container}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-        {!isViewOnly && <StepIndicator currentStep={6} />}
+        {!isViewOnly && <StepIndicator currentStep={7} />}
         <Text style={s.title}>{t('steps.preview.title')}</Text>
         {report.revision_number > 1 && (
           <Text style={previewStyles.revisionBadge}>
@@ -192,6 +206,18 @@ export function PreviewScreen() {
           <Text style={previewStyles.line}>
             {t('steps.patient.requestingDoctor')}: {report.requesting_doctor}
           </Text>
+        )}
+
+        {contextLines.length > 0 && (
+          <>
+            <View style={previewStyles.divider} />
+            <Text style={previewStyles.sectionTitle}>Contexto clínico</Text>
+            {contextLines.map((l) => (
+              <Text key={l.label} style={previewStyles.line}>
+                {l.label}: {l.value}
+              </Text>
+            ))}
+          </>
         )}
 
         {photoUrls.length > 0 && (
@@ -237,6 +263,19 @@ export function PreviewScreen() {
           {tClinical('amsel.result', { count: amsel.positiveCount })}
           {amsel.diagnosis ? ` — ${tClinical('amsel.diagnosis')}` : ''}
         </Text>
+
+        {dondersResult && (
+          <>
+            <Text style={previewStyles.sectionTitle}>Vaginite aeróbia (Donders)</Text>
+            <Text style={previewStyles.line}>{dondersResultText(dondersResult)}</Text>
+          </>
+        )}
+        {cibleyResult && (
+          <>
+            <Text style={previewStyles.sectionTitle}>Vaginose citolítica (Cibley & Cibley)</Text>
+            <Text style={previewStyles.line}>{cibleyResultText(cibleyResult)}</Text>
+          </>
+        )}
 
         {report.conclusion && (
           <>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, Platform, View, TouchableOpacity, Text, Image, StyleSheet } from 'react-native';
+import { ActionSheetIOS, Alert, Platform, ScrollView, View, TouchableOpacity, Text, Image, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
@@ -12,6 +12,10 @@ import { uploadReportImage, deleteReportImage, listReportImages, getSignedImageU
 import { AppError } from '@/lib/errors';
 import { Colors, Typography, Spacing, Radius } from '@/constants/theme';
 import { stepStyles as s } from '@/components/report/stepStyles';
+import { ChipGroup } from '@/components/report/microscopy/ChipGroup';
+import { PHOTO_STAINS, selectOptions, type PhotoStain } from '@/constants/microscopy-options';
+import { createDefaultMicroscopyContent, microscopyContentColumn } from '@/lib/microscopyContent';
+import { updateReport } from '@/services/reports';
 
 import type { ReportImageRow } from '@/types/database';
 
@@ -23,6 +27,9 @@ export function PhotosScreen() {
 
   const reportId = useReportStore((state) => state.reportId);
   const setStep = useReportStore((state) => state.setStep);
+  const microscopyContent = useReportStore((state) => state.microscopyContent) ?? createDefaultMicroscopyContent();
+  const setMicroscopyContent = useReportStore((state) => state.setMicroscopyContent);
+  const [isSaving, setIsSaving] = useState(false);
 
   const [images, setImages] = useState<ReportImageRow[]>([]);
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
@@ -117,6 +124,7 @@ export function PhotosScreen() {
     setError(null);
     try {
       await deleteReportImage(image.id, image.image_url);
+      setPhotoStain(image.sort_order, null);
       await loadImages();
     } catch (err) {
       setError(err instanceof AppError ? err.message : tc('genericError'));
@@ -125,15 +133,35 @@ export function PhotosScreen() {
     }
   }
 
-  function handleNext() {
-    setStep(3);
-    router.push('/report/scores');
+  // Coloração de cada foto (legenda no PDF), pela posição do slot.
+  function setPhotoStain(slot: number, stain: PhotoStain | null) {
+    const key = String(slot) as '1' | '2' | '3';
+    const next = { ...microscopyContent.photo_stains };
+    if (stain) next[key] = stain;
+    else delete next[key];
+    setMicroscopyContent({ photo_stains: next });
+  }
+
+  async function handleNext() {
+    if (!reportId) return;
+    try {
+      setIsSaving(true);
+      setError(null);
+      await updateReport(reportId, { content: microscopyContentColumn(useReportStore.getState().microscopyContent) });
+      setStep(3);
+      router.push('/report/scores');
+    } catch (err) {
+      setError(err instanceof AppError ? err.message : tc('genericError'));
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   const canAdvance = images.length > 0;
 
   return (
     <View style={s.container}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
       <StepIndicator currentStep={2} />
       <Text style={s.title}>{t('steps.photos.title')}</Text>
       <Text style={photoStyles.hint}>{t('steps.photos.maxPhotos')}</Text>
@@ -169,7 +197,25 @@ export function PhotosScreen() {
       </View>
 
       {!canAdvance && <Text style={photoStyles.hint}>{t('steps.photos.minPhotos')}</Text>}
+
+      {images.length > 0 && (
+        <View style={photoStyles.stains}>
+          <Text style={photoStyles.hint}>Coloração de cada campo (aparece na legenda da foto no laudo):</Text>
+          {SLOTS.filter((slot) => images.some((img) => img.sort_order === slot)).map((slot) => (
+            <ChipGroup
+              key={slot}
+              label={`Campo ${slot}`}
+              options={selectOptions(PHOTO_STAINS)}
+              value={microscopyContent.photo_stains[String(slot) as '1' | '2' | '3'] ?? null}
+              onChange={(stain) => setPhotoStain(slot, stain)}
+              disabled={isSaving}
+            />
+          ))}
+        </View>
+      )}
+
       {error && <MessageBox message={error} type="error" />}
+      </ScrollView>
 
       <View style={s.nav}>
         <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
@@ -178,9 +224,9 @@ export function PhotosScreen() {
         <TouchableOpacity
           style={[s.nextButton, !canAdvance && photoStyles.disabled]}
           onPress={handleNext}
-          disabled={!canAdvance}
+          disabled={!canAdvance || isSaving}
         >
-          <Text style={s.nextText}>{t('nav.next')}</Text>
+          <Text style={s.nextText}>{isSaving ? tc('loading') : t('nav.next')}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -229,5 +275,8 @@ const photoStyles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
+  },
+  stains: {
+    marginTop: Spacing.lg,
   },
 });

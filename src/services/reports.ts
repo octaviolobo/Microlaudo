@@ -2,6 +2,12 @@ import { USG_TRANSVAGINAL_MATERIAL, USG_TRANSVAGINAL_METHOD } from '@/constants/
 import { AppError, ErrorCodes } from '@/lib/errors';
 import { createDefaultUsgContent, parseUsgContent, usgContentToJson, validateUsgContent } from '@/lib/usgContent';
 import {
+  isMicroscopyContentJson,
+  microscopyContentToJson,
+  parseMicroscopyContent,
+  validateMicroscopyContent,
+} from '@/lib/microscopyContent';
+import {
   normalizeDigits,
   validateCpf,
   validateLongText,
@@ -82,16 +88,21 @@ export async function updateReport(id: string, patch: ReportUpdate): Promise<Rep
   validateLongText(patch.conclusion, 'Conclusão');
   validateLongText(patch.microscopic_description, 'Descrição microscópica');
   validateLongText(patch.bibliographic_reference, 'Referência bibliográfica');
-  // `content` só é aceito no formato do USG: parse (forma; campo inválido volta ao default)
-  // + validação (faixas de valores e tamanho dos textos).
-  // O tipo do laudo não muda depois de criado (trigger da migration 014), então não há
-  // `content` de microscopia para validar.
+  // `content` é aceito em dois formatos: a ficha completa da microscopia (reconhecida pelo
+  // discriminador kind: 'microscopia', migration 018) ou o USG. Nos dois casos: parse
+  // (forma; campo inválido volta ao default) + validação (limites de tamanho e faixas).
   // Salva a versão parseada (nunca o objeto cru), para não persistir campos desconhecidos.
   const safePatch = normalizePatientDocs(patch);
   if (patch.content != null) {
-    const content = parseUsgContent(patch.content);
-    validateUsgContent(content);
-    safePatch.content = usgContentToJson(content);
+    if (isMicroscopyContentJson(patch.content)) {
+      const content = parseMicroscopyContent(patch.content);
+      validateMicroscopyContent(content);
+      safePatch.content = microscopyContentToJson(content);
+    } else {
+      const content = parseUsgContent(patch.content);
+      validateUsgContent(content);
+      safePatch.content = usgContentToJson(content);
+    }
   }
 
   const { data, error } = await supabase

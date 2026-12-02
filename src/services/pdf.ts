@@ -16,6 +16,8 @@ import type { ReportRow } from '@/types/database';
 export async function generateAndUploadReportPdf(
   report: ReportRow,
   photoUrls: string[],
+  // Posição (sort_order) de cada foto, para a legenda da coloração no PDF da microscopia.
+  photoSlots?: number[],
 ): Promise<string> {
   const {
     data: { user },
@@ -37,7 +39,7 @@ export async function generateAndUploadReportPdf(
 
     // Resolve URLs assinadas para logo/assinatura (best-effort — se falhar,
     // o PDF ainda é gerado sem essas imagens).
-    const assets: ReportPdfAssets = {};
+    const assets: ReportPdfAssets = { photoSlots };
     if (doctor.logo_url) {
       try {
         assets.logoUrl = await getSignedDoctorAssetUrl(doctor.logo_url);

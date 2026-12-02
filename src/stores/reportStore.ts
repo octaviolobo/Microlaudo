@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { pointsToMorphotypes } from '@/lib/nugent';
 import { FINDING_LEVELS } from '@/constants/findings-options';
 import { parseUsgContent } from '@/lib/usgContent';
+import { createDefaultMicroscopyContent, parseMicroscopyContent } from '@/lib/microscopyContent';
 
 import type { ReportRow } from '@/types/database';
 import type {
@@ -15,6 +16,7 @@ import type {
   ReportType,
 } from '@/types/report';
 import type { UsgSection, UsgTransvaginalContent } from '@/types/usg';
+import type { MicroscopyContent } from '@/types/microscopy';
 
 function toReportType(value: string): ReportType {
   return value === 'usg_transvaginal' ? 'usg_transvaginal' : 'microscopia';
@@ -38,6 +40,11 @@ type ReportState = {
   // Tipo do laudo em edição. Microscopia usa currentReport/morphotypes; USG usa usgContent.
   reportType: ReportType;
   usgContent: UsgTransvaginalContent | null;
+  // Ficha completa da microscopia (reports.content, migration 018). Sempre presente em
+  // laudos de microscopia; vazia quando o médico não preencheu nada.
+  microscopyContent: MicroscopyContent | null;
+  // Patch raso de uma seção da ficha completa (clinical, findings, donders, cibley...).
+  setMicroscopyContent: (patch: Partial<Omit<MicroscopyContent, 'kind' | 'version'>>) => void;
   // Inicia um laudo novo do tipo informado (limpa o estado anterior).
   startReport: (type: ReportType, initialUsgContent?: UsgTransvaginalContent) => void;
   // Patch raso de uma seção do USG (útero, colo, endométrio, ovários).
@@ -69,6 +76,7 @@ const INITIAL_STATE = {
   currentStep: 1,
   reportType: 'microscopia' as ReportType,
   usgContent: null,
+  microscopyContent: null as MicroscopyContent | null,
 };
 
 export const useReportStore = create<ReportState>((set) => ({
@@ -79,6 +87,14 @@ export const useReportStore = create<ReportState>((set) => ({
       ...INITIAL_STATE,
       reportType,
       usgContent: reportType === 'microscopia' ? null : (initialUsgContent ?? null),
+      microscopyContent: reportType === 'microscopia' ? createDefaultMicroscopyContent() : null,
+    }),
+
+  setMicroscopyContent: (patch) =>
+    set((state) => {
+      if (state.reportType !== 'microscopia') return {};
+      const base = state.microscopyContent ?? createDefaultMicroscopyContent();
+      return { microscopyContent: { ...base, ...patch }, isDirty: true };
     }),
 
   setUsgSection: (section, patch) =>
@@ -174,6 +190,7 @@ export const useReportStore = create<ReportState>((set) => ({
       reportId: report.id,
       reportType,
       usgContent: reportType === 'microscopia' ? null : parseUsgContent(report.content),
+      microscopyContent: reportType === 'microscopia' ? parseMicroscopyContent(report.content) : null,
       currentReport: {
         report_type: reportType,
         patient_name: report.patient_name,
