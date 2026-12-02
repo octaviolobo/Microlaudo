@@ -184,7 +184,7 @@ Pronto para a médica parceira testar.
 - [x] **Definir qual USG entra primeiro** → **USG pélvica transvaginal**.
 - [x] **Modelo de laudo real** → recebido; estrutura documentada em [`spec-usg-transvaginal.md`](spec-usg-transvaginal.md).
 - [x] **Decisões da spec**: CPF e cartão SUS opcionais, sem endereço; **sem imagens**; referências de volume com padrão editável. SIGTAP mantido no PDF.
-- [ ] **Assinar Supabase Pro** (~US$ 25/mês) antes de uso com paciente real: o Free pausa após ~7 dias sem requisições, **não tem backup** e só tem 1 GB de Storage. Dados de saúde (LGPD) não podem ficar sem backup.
+- [x] **Supabase Pro assinado** (confirmado em 02/12/2026): backup diário, sem pausa por inatividade e mais Storage, como exige o uso com dados de saúde (LGPD).
 
 | # | Feature | Quem faz o quê | Sessões | 👤 Tempo seu |
 |---|---------|----------------|---------|-------------|
