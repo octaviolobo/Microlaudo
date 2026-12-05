@@ -23,6 +23,17 @@ export function annualDiscountPercent(
   return Math.floor(((twelveMonths - annualCents) / twelveMonths) * 100);
 }
 
+// Selo do anual: quantas mensalidades o anual economiza, arredondado para o inteiro mais
+// próximo. R$478,80 (12 × R$39,90) − R$399,90 = R$78,90 = 1,98 mensalidade → 2.
+// No iOS os preços vêm da App Store; se a conta der menos de 2, a tela volta ao selo de %.
+export function annualFreeMonths(
+  monthlyCents: number = PLAN_PRICES_CENTS.monthly,
+  annualCents: number = PLAN_PRICES_CENTS.annual,
+): number {
+  if (monthlyCents <= 0) return 0;
+  return Math.round((monthlyCents * 12 - annualCents) / monthlyCents);
+}
+
 // Quanto o anual sai por mês, em centavos (R$399,90 / 12 = R$33,325, arredondado para R$33,33).
 export function annualMonthlyEquivalentCents(annualCents: number = PLAN_PRICES_CENTS.annual): number {
   return Math.round(annualCents / 12);
