@@ -27,7 +27,13 @@
     "today": "Today",
     "clear": "Clear",
     "done": "Done",
-    "selectYear": "Select year"
+    "monthYear": "{{month}} {{year}}",
+    "selectMonthYear": "Choose month and year",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "month": "Month",
+    "year": "Year",
+    "gridHint": "Calendar. Arrow keys change the day, Page Up and Page Down change the month, Enter confirms."
   },
   "auth": {
     "email": "Email",

@@ -6,6 +6,7 @@ export const Colors = {
   // ─── Core ────────────────────────────────────────────────
   primary: '#0891B2',         // Cyan médico
   primaryForeground: '#FFFFFF',
+  primarySoft: '#CFFAFE',     // Fundo do dia escolhido no calendário
   secondary: '#22D3EE',
   accent: '#059669',          // Verde CTA (finalizar, sucesso)
   accentForeground: '#FFFFFF',
