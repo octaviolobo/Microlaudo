@@ -25,6 +25,24 @@ export function toISODate(year: number, month: number, day: number): string {
   return `${year}-${mm}-${dd}`;
 }
 
+// "AAAA-MM-DD" <-> Date local (meia-noite no fuso do aparelho), para o seletor de data
+// nativo do iOS, que trabalha com Date. Sem passar por UTC: o dia não "volta" um.
+export function isoToLocalDate(iso: string): Date | null {
+  const parsed = parseISODate(iso);
+  return parsed ? new Date(parsed.year, parsed.month, parsed.day) : null;
+}
+
+export function localDateToIso(date: Date): string {
+  return toISODate(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+// Prende a data entre o mínimo e o máximo (datas ISO se comparam como texto).
+export function clampIsoDate(iso: string, minimum?: string, maximum?: string): string {
+  if (maximum && iso > maximum) return maximum;
+  if (minimum && iso < minimum) return minimum;
+  return iso;
+}
+
 export function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
 }

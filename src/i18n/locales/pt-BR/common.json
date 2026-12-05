@@ -27,7 +27,13 @@
     "today": "Hoje",
     "clear": "Limpar",
     "done": "Concluir",
-    "selectYear": "Selecionar ano"
+    "monthYear": "{{month}} de {{year}}",
+    "selectMonthYear": "Escolher mês e ano",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "month": "Mês",
+    "year": "Ano",
+    "gridHint": "Calendário. Setas mudam o dia, Page Up e Page Down mudam o mês, Enter conclui."
   },
   "auth": {
     "email": "E-mail",
