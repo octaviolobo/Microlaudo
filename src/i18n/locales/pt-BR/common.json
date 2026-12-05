@@ -141,6 +141,7 @@
     "perYear": "/ano",
     "annualEquivalent": "equivale a {{price}}/mês",
     "annualBadge": "Economize {{percent}}%",
+    "annualBadgeFreeMonths": "{{count}} meses grátis",
     "benefitUnlimited": "Laudos ilimitados de microscopia e USG",
     "benefitUnlimitedMicroscopy": "Laudos ilimitados de microscopia",
     "benefitPdf": "PDF com logo, assinatura e dados da clínica",

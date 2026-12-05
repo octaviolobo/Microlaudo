@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { annualDiscountPercent, annualMonthlyEquivalentCents, TRIAL_REPORT_LIMIT } from '@/constants/plans';
+import { annualDiscountPercent, annualFreeMonths, annualMonthlyEquivalentCents, TRIAL_REPORT_LIMIT } from '@/constants/plans';
 import { formatCentsBRL } from '@/lib/format';
 import { isValidCnpj, isValidCpfCnpj } from '@/lib/validation';
 import { isPaywallError, mapBillingStatus } from '@/services/billing';
@@ -113,6 +113,13 @@ describe('preços', () => {
   it('anual: 16% de desconto e R$33,33/mês', () => {
     expect(annualDiscountPercent()).toBe(16);
     expect(annualMonthlyEquivalentCents()).toBe(3333);
+  });
+
+  it('selo do anual: 2 meses grátis (R$478,80 − R$399,90 = R$78,90 ≈ 1,98 mensalidade)', () => {
+    expect(annualFreeMonths()).toBe(2);
+    expect(annualFreeMonths(3990, 3990 * 10)).toBe(2); // exatamente 10 mensalidades
+    expect(annualFreeMonths(3990, 3990 * 11)).toBe(1); // a tela volta ao selo de %
+    expect(annualFreeMonths(0, 39990)).toBe(0);
   });
 });
 

@@ -13,6 +13,7 @@ import {
   PLAN_PRICES_CENTS,
   TRIAL_REPORT_LIMIT,
   annualDiscountPercent,
+  annualFreeMonths,
   annualMonthlyEquivalentCents,
 } from '@/constants/plans';
 import { isReportTypeEnabled } from '@/constants/features';
@@ -114,6 +115,13 @@ export function PlansScreen() {
   // Preços exibidos: os da App Store no iPhone (quando já carregaram), senão os de referência.
   const monthlyCents = appleOffers.monthly?.priceCents ?? PLAN_PRICES_CENTS.monthly;
   const annualCents = appleOffers.annual?.priceCents ?? PLAN_PRICES_CENTS.annual;
+  // Selo do anual: "2 meses grátis" (a linha de baixo já mostra o "equivale a R$ 33,33/mês").
+  // Com preços da App Store que não cheguem a 2 mensalidades, volta ao "Economize X%".
+  const freeMonths = annualFreeMonths(monthlyCents, annualCents);
+  const annualBadge =
+    freeMonths >= 2
+      ? t('billing.annualBadgeFreeMonths', { count: freeMonths })
+      : t('billing.annualBadge', { percent: annualDiscountPercent(monthlyCents, annualCents) });
   const priceLabel = (plan: Plan) =>
     appleOffers[plan]?.priceString ?? formatCentsBRL(plan === 'annual' ? annualCents : monthlyCents);
   const cardLabel = (plan: Plan) => appleOffers[plan]?.title || planLabel(plan);
@@ -248,7 +256,7 @@ export function PlansScreen() {
           detail={t('billing.annualEquivalent', {
             price: formatCentsBRL(annualMonthlyEquivalentCents(annualCents)),
           })}
-          badge={t('billing.annualBadge', { percent: annualDiscountPercent(monthlyCents, annualCents) })}
+          badge={annualBadge}
           selected={selected === 'annual'}
           onSelect={() => setSelected('annual')}
         />
