@@ -1,10 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  clampIsoDate,
   daysInMonth,
   firstWeekdayOfMonth,
   formatDateBR,
   isoToday,
+  isoToLocalDate,
+  localDateToIso,
   parseISODate,
   toISODate,
 } from '@/lib/date';
@@ -178,5 +181,27 @@ describe('isoToday — fuso local', () => {
   it('usa a data local, não UTC (22h no Brasil ainda é o mesmo dia)', () => {
     const lateEvening = new Date(2026, 10, 6, 23, 30);
     expect(isoToday(lateEvening)).toBe('2026-11-06');
+  });
+});
+
+describe('isoToLocalDate / localDateToIso (seletor nativo do iOS)', () => {
+  it('ida e volta sem perder um dia por fuso', () => {
+    const d = isoToLocalDate('1990-05-17');
+    expect(d && [d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()]).toEqual([1990, 4, 17, 0]);
+    expect(d && localDateToIso(d)).toBe('1990-05-17');
+    expect(localDateToIso(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+  });
+
+  it('ISO inválido: null', () => {
+    expect(isoToLocalDate('')).toBeNull();
+    expect(isoToLocalDate('17/05/1990')).toBeNull();
+  });
+});
+
+describe('clampIsoDate', () => {
+  it('prende a data entre mínimo e máximo', () => {
+    expect(clampIsoDate('2026-12-05', undefined, '2026-01-31')).toBe('2026-01-31');
+    expect(clampIsoDate('1900-01-01', '1920-01-01')).toBe('1920-01-01');
+    expect(clampIsoDate('2000-06-15', '1920-01-01', '2026-12-05')).toBe('2000-06-15');
   });
 });

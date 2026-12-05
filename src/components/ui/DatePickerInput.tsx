@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -8,14 +9,18 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTranslation } from 'react-i18next';
 
 import { Colors, Typography, Spacing, Radius, TouchTarget } from '@/constants/theme';
 import {
+  clampIsoDate,
   daysInMonth,
   firstWeekdayOfMonth,
   formatDateBR,
   isoToday,
+  isoToLocalDate,
+  localDateToIso,
   parseISODate,
   toISODate,
 } from '@/lib/date';
@@ -53,7 +58,11 @@ export function DatePickerInput({
   minimumDate,
   accessibilityLabel,
 }: DatePickerInputProps) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
+  // iPhone: calendário nativo da Apple (UIDatePicker "inline": grade do mês, setas e o
+  // toque em "mês ano" abre as rodas de mês e ano). Web e Android seguem com o
+  // calendário próprio abaixo.
+  const useNativeIosCalendar = Platform.OS === 'ios';
 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'days' | 'years'>('days');
@@ -62,9 +71,14 @@ export function DatePickerInput({
 
   const todayIso = isoToday();
   const parsedToday = parseISODate(todayIso)!;
+  // O calendário nativo sempre mostra um dia marcado: sem data escolhida, é hoje
+  // (dentro do intervalo permitido). "Concluir" grava o dia que está marcado.
+  const nativeShownIso = draft || clampIsoDate(todayIso, minimumDate, maximumDate);
   const [viewYear, setViewYear] = useState(parsedToday.year);
   const [viewMonth, setViewMonth] = useState(parsedToday.month);
-  const [yearPageStart, setYearPageStart] = useState(parsedToday.year - Math.floor(YEAR_PAGE_SIZE / 2));
+  const [yearPageStart, setYearPageStart] = useState(
+    parsedToday.year - Math.floor(YEAR_PAGE_SIZE / 2),
+  );
 
   const borderColor = error ? Colors.error : Colors.inputBorder;
   const weekdaysShort = t('calendar.weekdaysShort', { returnObjects: true }) as string[];
@@ -164,7 +178,8 @@ export function DatePickerInput({
   }
 
   function handleDone() {
-    if (draft !== value) onChange(draft);
+    const chosen = useNativeIosCalendar ? nativeShownIso : draft;
+    if (chosen !== value) onChange(chosen);
     setOpen(false);
   }
 
@@ -199,129 +214,172 @@ export function DatePickerInput({
           </TouchableWithoutFeedback>
 
           <View style={styles.card}>
-            <View style={styles.header}>
-              <NavButton
-                icon="chevron-back"
-                label={t('back')}
-                onPress={() =>
-                  mode === 'days' ? changeMonth(-1) : setYearPageStart((y) => y - YEAR_PAGE_SIZE)
-                }
+            {useNativeIosCalendar ? (
+              <DateTimePicker
+                testID="date-picker-ios-inline"
+                mode="date"
+                display="inline"
+                value={isoToLocalDate(nativeShownIso) ?? new Date()}
+                onChange={(_event, date) => {
+                  if (date) setDraft(localDateToIso(date));
+                }}
+                maximumDate={maximumDate ? (isoToLocalDate(maximumDate) ?? undefined) : undefined}
+                minimumDate={minimumDate ? (isoToLocalDate(minimumDate) ?? undefined) : undefined}
+                locale={i18n.language || 'pt-BR'}
+                // O app é só tema claro (app.json: userInterfaceStyle "light"); o cartão é
+                // branco, então o calendário fica claro também.
+                themeVariant="light"
+                accentColor={Colors.primary}
+                style={styles.nativeCalendar}
               />
-
-              {mode === 'days' ? (
-                <Pressable
-                  onPress={() => setMode('years')}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('calendar.selectYear')}
-                  style={styles.headerTitleButton}
-                >
-                  <Text style={styles.headerTitle}>
-                    {months[viewMonth]} {viewYear}
-                  </Text>
-                  <Ionicons name="chevron-down" size={14} color={Colors.textMuted} />
-                </Pressable>
-              ) : (
-                <Text style={styles.headerTitle}>
-                  {yearPageStart} – {yearPageStart + YEAR_PAGE_SIZE - 1}
-                </Text>
-              )}
-
-              <NavButton
-                icon="chevron-forward"
-                label={t('next')}
-                onPress={() =>
-                  mode === 'days' ? changeMonth(1) : setYearPageStart((y) => y + YEAR_PAGE_SIZE)
-                }
-              />
-            </View>
-
-            <View style={styles.divider} />
-
-            {mode === 'days' ? (
+            ) : (
               <>
-                <View style={styles.row}>
-                  {weekdaysShort.map((wd, i) => (
-                    <Text key={`${wd}-${i}`} style={[styles.cell, styles.weekdayText]}>
-                      {wd}
+                <View style={styles.header}>
+                  <NavButton
+                    icon="chevron-back"
+                    label={t('back')}
+                    onPress={() =>
+                      mode === 'days'
+                        ? changeMonth(-1)
+                        : setYearPageStart((y) => y - YEAR_PAGE_SIZE)
+                    }
+                  />
+
+                  {mode === 'days' ? (
+                    <Pressable
+                      onPress={() => setMode('years')}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('calendar.selectYear')}
+                      style={styles.headerTitleButton}
+                    >
+                      <Text style={styles.headerTitle}>
+                        {months[viewMonth]} {viewYear}
+                      </Text>
+                      <Ionicons name="chevron-down" size={14} color={Colors.textMuted} />
+                    </Pressable>
+                  ) : (
+                    <Text style={styles.headerTitle}>
+                      {yearPageStart} – {yearPageStart + YEAR_PAGE_SIZE - 1}
                     </Text>
-                  ))}
+                  )}
+
+                  <NavButton
+                    icon="chevron-forward"
+                    label={t('next')}
+                    onPress={() =>
+                      mode === 'days' ? changeMonth(1) : setYearPageStart((y) => y + YEAR_PAGE_SIZE)
+                    }
+                  />
                 </View>
 
-                {weeks.map((week) => (
-                  <View key={week[0].iso} style={styles.row}>
-                    {week.map((cell) => {
-                      const isSelected = cell.iso === draft;
-                      const isToday = cell.iso === todayIso;
-                      const outOfRange = isOutOfRange(cell.iso);
+                <View style={styles.divider} />
 
-                      return (
-                        <View key={cell.iso} style={styles.cell}>
+                {mode === 'days' ? (
+                  <>
+                    <View style={styles.row}>
+                      {weekdaysShort.map((wd, i) => (
+                        <Text key={`${wd}-${i}`} style={[styles.cell, styles.weekdayText]}>
+                          {wd}
+                        </Text>
+                      ))}
+                    </View>
+
+                    {weeks.map((week) => (
+                      <View key={week[0].iso} style={styles.row}>
+                        {week.map((cell) => {
+                          const isSelected = cell.iso === draft;
+                          const isToday = cell.iso === todayIso;
+                          const outOfRange = isOutOfRange(cell.iso);
+
+                          return (
+                            <View key={cell.iso} style={styles.cell}>
+                              <Pressable
+                                onPress={() => handleSelectDay(cell)}
+                                disabled={outOfRange}
+                                accessibilityRole="button"
+                                accessibilityLabel={formatDateBR(cell.iso)}
+                                accessibilityState={{ selected: isSelected, disabled: outOfRange }}
+                                style={({
+                                  hovered,
+                                  pressed,
+                                }: {
+                                  hovered?: boolean;
+                                  pressed: boolean;
+                                }) => [
+                                  styles.day,
+                                  (hovered || pressed) &&
+                                    !isSelected &&
+                                    !outOfRange &&
+                                    styles.dayHover,
+                                  isToday && !isSelected && styles.dayToday,
+                                  isSelected && styles.daySelected,
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.dayText,
+                                    !cell.inMonth && styles.dayTextOutside,
+                                    outOfRange && styles.dayTextDisabled,
+                                    isToday && !isSelected && styles.dayTextToday,
+                                    isSelected && styles.dayTextSelected,
+                                  ]}
+                                >
+                                  {cell.day}
+                                </Text>
+                              </Pressable>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    ))}
+                  </>
+                ) : (
+                  <View style={styles.yearsGrid}>
+                    {Array.from({ length: YEAR_PAGE_SIZE }, (_, i) => yearPageStart + i).map(
+                      (year) => {
+                        const isSelected = year === viewYear;
+                        const yearDisabled = isYearOutOfRange(year);
+                        return (
                           <Pressable
-                            onPress={() => handleSelectDay(cell)}
-                            disabled={outOfRange}
+                            key={year}
+                            onPress={() => handleSelectYear(year)}
+                            disabled={yearDisabled}
                             accessibilityRole="button"
-                            accessibilityLabel={formatDateBR(cell.iso)}
-                            accessibilityState={{ selected: isSelected, disabled: outOfRange }}
-                            style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
-                              styles.day,
-                              (hovered || pressed) && !isSelected && !outOfRange && styles.dayHover,
-                              isToday && !isSelected && styles.dayToday,
-                              isSelected && styles.daySelected,
-                            ]}
+                            accessibilityState={{ selected: isSelected, disabled: yearDisabled }}
+                            style={[styles.yearCell, isSelected && styles.daySelected]}
                           >
                             <Text
                               style={[
-                                styles.dayText,
-                                !cell.inMonth && styles.dayTextOutside,
-                                outOfRange && styles.dayTextDisabled,
-                                isToday && !isSelected && styles.dayTextToday,
+                                styles.yearText,
+                                yearDisabled && styles.dayTextDisabled,
                                 isSelected && styles.dayTextSelected,
                               ]}
                             >
-                              {cell.day}
+                              {year}
                             </Text>
                           </Pressable>
-                        </View>
-                      );
-                    })}
+                        );
+                      },
+                    )}
                   </View>
-                ))}
+                )}
               </>
-            ) : (
-              <View style={styles.yearsGrid}>
-                {Array.from({ length: YEAR_PAGE_SIZE }, (_, i) => yearPageStart + i).map((year) => {
-                  const isSelected = year === viewYear;
-                  const yearDisabled = isYearOutOfRange(year);
-                  return (
-                    <Pressable
-                      key={year}
-                      onPress={() => handleSelectYear(year)}
-                      disabled={yearDisabled}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isSelected, disabled: yearDisabled }}
-                      style={[styles.yearCell, isSelected && styles.daySelected]}
-                    >
-                      <Text
-                        style={[
-                          styles.yearText,
-                          yearDisabled && styles.dayTextDisabled,
-                          isSelected && styles.dayTextSelected,
-                        ]}
-                      >
-                        {year}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
             )}
 
             <View style={styles.footer}>
               <View style={styles.footerLinks}>
-                <Pressable onPress={handleClear} accessibilityRole="button" style={styles.footerLink}>
+                <Pressable
+                  onPress={handleClear}
+                  accessibilityRole="button"
+                  style={styles.footerLink}
+                >
                   <Text style={styles.footerLinkText}>{t('calendar.clear')}</Text>
                 </Pressable>
-                <Pressable onPress={handleToday} accessibilityRole="button" style={styles.footerLink}>
+                <Pressable
+                  onPress={handleToday}
+                  accessibilityRole="button"
+                  style={styles.footerLink}
+                >
                   <Text style={styles.footerLinkText}>{t('calendar.today')}</Text>
                 </Pressable>
               </View>
@@ -460,6 +518,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: Typography.headingSemiBold,
     color: Colors.foreground,
+  },
+  nativeCalendar: {
+    alignSelf: 'stretch',
   },
   divider: {
     height: 1,
