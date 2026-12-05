@@ -5,6 +5,7 @@ import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 
 import { AppError, ErrorCodes } from '@/lib/errors';
+import { clearStoredUtm, getWebStorage, hasUtm, readStoredUtm } from '@/lib/utm';
 import { validateCrm } from '@/lib/validation';
 
 import { supabase } from './supabase';
@@ -169,9 +170,13 @@ function signUpRedirectTo(): string | undefined {
 }
 
 // O perfil do médico é criado pelo trigger handle_new_user (migration 001).
-// Passamos os dados via user_metadata para o trigger ler.
+// Passamos os dados via user_metadata para o trigger ler. As utm_* (origem do
+// cadastro, src/lib/utm.ts) vão junto no user_metadata; o trigger as ignora.
 export async function signUp(input: RegisterInput): Promise<SignUpResult> {
   validateCrm(input.crm);
+
+  const storage = getWebStorage();
+  const utm = storage ? readStoredUtm(storage) : {};
 
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
@@ -183,6 +188,7 @@ export async function signUp(input: RegisterInput): Promise<SignUpResult> {
         full_name: input.full_name,
         crm: input.crm,
         rqe: input.rqe ?? null,
+        ...utm,
       },
     },
   });
@@ -200,8 +206,30 @@ export async function signUp(input: RegisterInput): Promise<SignUpResult> {
     throw new AppError(ErrorCodes.AUTH_REGISTER_FAILED, error.message, error);
   }
 
+  if (storage) clearStoredUtm(storage);
+
   // session === null significa que o e-mail de confirmação foi enviado
   return { needsEmailConfirmation: data.session === null };
+}
+
+// Cadastro pelo Google (web): o OAuth não aceita user_metadata, então gravamos as
+// utm_* guardadas quando o médico conclui "Completar cadastro". Não sobrescreve
+// uma origem já gravada e nunca impede o cadastro (falha silenciosa).
+export async function attachStoredUtmToCurrentUser(userMetadata: unknown): Promise<void> {
+  const storage = getWebStorage();
+  if (!storage) return;
+  const utm = readStoredUtm(storage);
+  if (Object.keys(utm).length === 0) return;
+  if (hasUtm(userMetadata)) {
+    clearStoredUtm(storage);
+    return;
+  }
+  try {
+    const { error } = await supabase.auth.updateUser({ data: utm });
+    if (!error) clearStoredUtm(storage);
+  } catch {
+    // Sem rede: tenta de novo numa próxima vez (o localStorage continua).
+  }
 }
 
 export async function signOut(): Promise<void> {

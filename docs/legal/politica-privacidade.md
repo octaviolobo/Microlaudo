@@ -6,7 +6,7 @@
 > internas**: o gerador (`scripts/build-legal.js`) não os publica na página
 > `microlaudo.com/privacidade`.
 
-**Última atualização:** 25 de novembro de 2026
+**Última atualização:** 5 de dezembro de 2026
 
 Esta Política de Privacidade explica como o **MicroLaudo** (aplicativo para iOS,
 Android e versão web) coleta, usa, armazena, compartilha e elimina dados
@@ -81,6 +81,7 @@ Isso significa que:
 | Quantidade de laudos usados no teste grátis | Gerado pelo uso do serviço |
 | Histórico de eventos de pagamento enviados pelo processador (ex.: pagamento confirmado, atrasado, estornado; valor, forma de pagamento e datas) | Recebido automaticamente do processador de pagamentos |
 | Registros de auditoria (ex.: laudo finalizado, laudo editado, conta excluída), com data e hora | Gerados automaticamente pelo uso |
+| Origem do cadastro: os parâmetros de campanha do link por onde você chegou ao site (utm_source, utm_medium, utm_campaign e utm_content — por exemplo, "instagram"), quando o link os tiver | Lidos do endereço do link pelo seu navegador (versão web) e gravados com a sua conta quando você se cadastra |
 
 **CPF ou CNPJ para cobrança:** ao assinar, pedimos o CPF ou CNPJ do titular da
 assinatura, exigido pelo processador de pagamentos e para a emissão da nota
@@ -107,6 +108,11 @@ LGPD):
 
 - Não usamos ferramentas de análise de uso (*analytics*), rastreamento de
   publicidade ou anúncios.
+- A origem do cadastro (item 4.1) fica só com o MicroLaudo: não a
+  compartilhamos com redes sociais, anunciantes ou ferramentas de terceiros, e
+  ela não serve para acompanhar você em outros sites. Identificadores de clique
+  que as redes sociais acrescentam ao link (como o *fbclid* do Instagram e do
+  Facebook) são descartados e não são guardados.
 - Não acessamos sua localização, contatos ou microfone.
 - A câmera e a galeria são acessadas **apenas** quando você escolhe fotografar
   ou anexar a imagem de uma lâmina ou enviar seu logotipo/assinatura.
@@ -162,7 +168,12 @@ os requisitos de Uso Limitado.
 | Proteger a plataforma contra abuso e acesso automatizado (CAPTCHA) | Legítimo interesse (art. 7º, IX) |
 | Manter registros de auditoria para segurança, rastreabilidade de alterações em laudos e defesa em processos | Exercício regular de direitos (art. 7º, VI) e legítimo interesse (art. 7º, IX) |
 | Enviar comunicações operacionais (confirmação de cadastro, recuperação de senha, avisos sobre o serviço) | Execução de contrato (art. 7º, V) |
+| Saber, em números totais, por quais canais de divulgação (ex.: Instagram, WhatsApp) os médicos chegam ao cadastro, para decidir onde divulgar o MicroLaudo (origem do cadastro, item 4.1) | Legítimo interesse (art. 7º, IX) |
 | Cumprir obrigações legais e regulatórias e atender autoridades | Cumprimento de obrigação legal (art. 7º, II) |
+
+> Nota interna: a origem do cadastro usa legítimo interesse (art. 7º, IX).
+> Revisar com o advogado o teste de balanceamento (art. 10 da LGPD). Dado
+> mínimo (4 parâmetros do link), sem identificador de clique e sem terceiros.
 
 ### 5.2 Dados do Paciente
 
@@ -374,6 +385,13 @@ O MicroLaudo não usa cookies de publicidade nem de análise de uso.
   (*localStorage*), necessário para manter você conectado. O verificador
   anti-robô da Cloudflare (Turnstile) pode usar dados técnicos do navegador
   estritamente para distinguir pessoas de robôs.
+- **Origem do cadastro (versão web):** se você chegou ao site por um link com
+  parâmetros de campanha (utm_source, utm_medium, utm_campaign e utm_content),
+  eles ficam guardados no *localStorage* do seu navegador até você criar a
+  conta; então são gravados com o seu cadastro e apagados do navegador. Não é
+  cookie, não é enviado a terceiros e não acompanha você em outros sites. Se
+  você não criar a conta, esses parâmetros ficam só no seu navegador e saem
+  quando você limpa os dados do site.
 - **Estatística de visitas (versão web):** usamos o Cloudflare Web Analytics
   para contar visitas e medir o tempo de carregamento das páginas. Ele não usa
   cookies, não identifica quem visita e não acompanha você em outros sites;

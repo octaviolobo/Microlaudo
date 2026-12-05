@@ -18,6 +18,7 @@ import {
   NotoSans_700Bold,
 } from '@expo-google-fonts/noto-sans';
 
+import { captureUtmFromLocation } from '@/lib/utm';
 import { getSession, subscribeToAuthChanges } from '@/services/auth';
 import { identifyPurchaser } from '@/services/purchases';
 import { getProfile } from '@/services/profile';
@@ -50,6 +51,12 @@ export function RootLayout() {
   // visitar o Perfil desmontaria o app inteiro (RootLayout retorna null) e
   // resetaria a navegação pra rota inicial.
   const [isDoctorBootLoading, setIsDoctorBootLoading] = useState(false);
+
+  useEffect(() => {
+    // Web: guarda a origem do cadastro (utm_* do link) de quem chega direto numa
+    // tela do app, ex.: /register?utm_source=instagram. No nativo não faz nada.
+    captureUtmFromLocation();
+  }, []);
 
   useEffect(() => {
     // Atualiza o doctor em segundo plano — usado em mudanças de auth state

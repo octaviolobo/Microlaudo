@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { buildExternalBrowserUrl, detectInAppBrowser, detectMobileOS } from '@/lib/inAppBrowser';
+import { appendUtmToUrl, getWebStorage, readStoredUtm } from '@/lib/utm';
 
 import type { InAppBrowserApp, MobileOS } from '@/lib/inAppBrowser';
 
@@ -31,7 +32,11 @@ export function InAppBrowserNotice() {
 
   if (!context) return null;
 
-  const externalUrl = buildExternalBrowserUrl(window.location.href, context.os);
+  // O localStorage do navegador interno não vai para o Safari/Chrome: as utm_*
+  // guardadas seguem na URL para a origem do cadastro não se perder.
+  const storage = getWebStorage();
+  const currentUrl = storage ? appendUtmToUrl(window.location.href, readStoredUtm(storage)) : window.location.href;
+  const externalUrl = buildExternalBrowserUrl(currentUrl, context.os);
 
   return (
     <View style={styles.container} accessibilityRole="alert">

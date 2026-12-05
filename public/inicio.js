@@ -1,5 +1,76 @@
 /* eslint-env browser */
 // Página inicial pública (site/index.html, publicada como dist/index.html).
+
+// Origem do cadastro: guarda no localStorage as utm_* do link (primeiro toque,
+// sem sobrescrever) para o app gravá-las na conta ao cadastrar. Só estas 4
+// chaves; fbclid e outros identificadores são ignorados. Mesmas regras de
+// src/lib/utm.ts. Roda antes do redirecionamento abaixo.
+const mlUtm = (function () {
+  const KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+  const STORAGE_KEY = 'ml_utm_v1';
+
+  function clean(value) {
+    if (typeof value !== 'string') return '';
+    // eslint-disable-next-line no-control-regex
+    return value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 100);
+  }
+
+  function pick(get) {
+    const utm = {};
+    let any = false;
+    KEYS.forEach(function (key) {
+      const value = clean(get(key));
+      if (value) {
+        utm[key] = value;
+        any = true;
+      }
+    });
+    return any ? utm : null;
+  }
+
+  let stored = null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === 'object') stored = pick(function (k) { return parsed[k]; });
+    if (!stored) {
+      const params = new URLSearchParams(location.search);
+      stored = pick(function (k) { return params.get(k); });
+      if (stored) localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    }
+  } catch (e) {
+    // localStorage bloqueado: segue sem origem.
+  }
+
+  // Põe as utm_* guardadas na URL (se ela ainda não tiver nenhuma), para que
+  // sobrevivam à troca para o Safari/Chrome, onde o localStorage é outro.
+  function withUtm(url) {
+    if (!stored) return url;
+    try {
+      const u = new URL(url, location.href);
+      if (KEYS.some(function (k) { return u.searchParams.has(k); })) return u.toString();
+      KEYS.forEach(function (k) { if (stored[k]) u.searchParams.set(k, stored[k]); });
+      return u.toString();
+    } catch (e) {
+      return url;
+    }
+  }
+
+  function decorateLinks() {
+    if (!stored) return;
+    const links = document.querySelectorAll('a[href^="/register"], a[href^="/login"]');
+    for (let i = 0; i < links.length; i++) {
+      const u = new URL(withUtm(links[i].getAttribute('href')), location.href);
+      links[i].setAttribute('href', u.pathname + u.search + u.hash);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', decorateLinks);
+  else decorateLinks();
+
+  return { withUtm: withUtm };
+})();
+
 // Quem já tem sessão salva, ou está voltando de um login com Google ou
 // do link de confirmação de e-mail (?code=... no fluxo PKCE), vai direto para o
 // app. O /home carrega o app, o supabase-js troca o código pela sessão
@@ -43,10 +114,11 @@
 
   const ios = /iPhone|iPad|iPod/i.test(ua);
   const android = /Android/i.test(ua);
-  const url = location.href;
+  const url = mlUtm.withUtm(location.href);
+  const target = new URL(url);
   let external = null;
   if (android) {
-    external = 'intent://' + location.host + location.pathname + location.search +
+    external = 'intent://' + target.host + target.pathname + target.search +
       '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' +
       encodeURIComponent(url) + ';end';
   } else if (ios) {
