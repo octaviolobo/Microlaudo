@@ -74,10 +74,26 @@ export async function buildUsgReportPdfBlob(
   const content = parseUsgContent(report.content);
   let y = 50;
 
+  // Títulos e rótulos ("Técnica:", "Análise:"...) pendentes: só são desenhados junto
+  // com a primeira linha que vem depois deles (no ensureSpace dessa linha). Se não
+  // cabem juntos, vão todos para a página seguinte — nunca ficam sozinhos no fim.
+  const pending: { height: number; draw: () => void }[] = [];
+
   function ensureSpace(minHeight: number) {
-    if (y + minHeight > PAGE_BOTTOM) {
+    const pendingHeight = pending.reduce((sum, p) => sum + p.height, 0);
+    if (y + pendingHeight + minHeight > PAGE_BOTTOM) {
       doc.addPage();
       y = 50;
+    }
+    if (pending.length > 0) {
+      // Quem chamou já escolheu fonte e cor do próprio bloco: devolve no fim.
+      const font = doc.getFont();
+      const fontSize = doc.getFontSize();
+      const textColor = doc.getTextColor();
+      for (const p of pending.splice(0)) p.draw();
+      doc.setFont(font.fontName, font.fontStyle);
+      doc.setFontSize(fontSize);
+      doc.setTextColor(textColor);
     }
   }
 
@@ -88,13 +104,29 @@ export async function buildUsgReportPdfBlob(
   }
 
   function heading(text: string) {
-    ensureSpace(28);
-    setText(9, 'bold', PRIMARY);
-    doc.text(upper(text), MARGIN_X, y);
-    doc.setDrawColor(...PRIMARY_LIGHT);
-    doc.setLineWidth(0.8);
-    doc.line(MARGIN_X, y + 3, pageWidth - MARGIN_X, y + 3);
-    y += 16;
+    pending.push({
+      height: 16,
+      draw: () => {
+        setText(9, 'bold', PRIMARY);
+        doc.text(upper(text), MARGIN_X, y);
+        doc.setDrawColor(...PRIMARY_LIGHT);
+        doc.setLineWidth(0.8);
+        doc.line(MARGIN_X, y + 3, pageWidth - MARGIN_X, y + 3);
+        y += 16;
+      },
+    });
+  }
+
+  // Rótulo em negrito de uma linha ("Análise:"), preso à primeira linha do texto.
+  function label(text: string, gapAfter = 4) {
+    pending.push({
+      height: LINE_HEIGHT + gapAfter,
+      draw: () => {
+        setText(10, 'bold', TEXT);
+        doc.text(upper(text), MARGIN_X, y);
+        y += LINE_HEIGHT + gapAfter;
+      },
+    });
   }
 
   function paragraph(text: string, opts: { bold?: boolean; gapAfter?: number } = {}) {
@@ -186,14 +218,14 @@ export async function buildUsgReportPdfBlob(
   heading('Achados / Descrição');
   paragraph(USG_TRANSVAGINAL_TITLE, { bold: true, gapAfter: 10 });
   if (content.technique.trim()) {
-    paragraph('Técnica:', { bold: true, gapAfter: 4 });
+    label('Técnica:');
     paragraph(content.technique, { gapAfter: 10 });
   }
-  paragraph('Análise:', { bold: true, gapAfter: 4 });
+  label('Análise:');
   for (const p of analysisParagraphs(content)) paragraph(p);
   if (report.conclusion?.trim()) {
     y += 2;
-    paragraph('Opinião do relatório:', { bold: true, gapAfter: 4 });
+    label('Opinião do relatório:');
     paragraph(report.conclusion.trim());
   }
 
@@ -264,6 +296,9 @@ export async function buildUsgReportPdfHtml(
   const heading = (text: string) => `<div class="heading">${escUpper(text)}</div>`;
   const paragraph = (text: string, bold = false) => `<p class="paragraph${bold ? ' bold' : ''}">${escUpper(text)}</p>`;
   const label = (text: string) => `<p class="paragraph bold label">${escUpper(text)}</p>`;
+  // Título ou rótulo num bloco que não quebra (.keep) junto com o primeiro item, para
+  // nunca sobrar sozinho no fim da página. O resto quebra normalmente.
+  const keep = (head: string, first: string) => `<div class="keep">${head}${first}</div>`;
 
   const socialText = socialFooterText(parseSocialLinks(doctor.social_links));
   const socialHtml = socialText ? `<div class="footer-social">${esc(socialText)}</div>` : '';
@@ -296,13 +331,12 @@ export async function buildUsgReportPdfHtml(
     .join('');
 
   const techniqueHtml = content.technique.trim()
-    ? `${label('Técnica:')}${paragraph(content.technique)}<div class="gap"></div>`
+    ? `${keep(label('Técnica:'), paragraph(content.technique))}<div class="gap"></div>`
     : '';
-  const analysisHtml = analysisParagraphs(content)
-    .map((p) => paragraph(p))
-    .join('');
+  const [firstAnalysis = '', ...restAnalysis] = analysisParagraphs(content).map((p) => paragraph(p));
+  const analysisHtml = `${keep(label('Análise:'), firstAnalysis)}${restAnalysis.join('')}`;
   const opinionHtml = report.conclusion?.trim()
-    ? `${label('Opinião do relatório:')}${paragraph(report.conclusion.trim())}`
+    ? keep(label('Opinião do relatório:'), paragraph(report.conclusion.trim()))
     : '';
 
   return `<!DOCTYPE html>
@@ -325,8 +359,10 @@ export async function buildUsgReportPdfHtml(
       .heading {
         font-size: 9pt; font-weight: bold; color: #0891b2;
         border-bottom: 0.8pt solid #a5f3fc; padding-bottom: 3px; margin: 16px 0 10px;
+        break-after: avoid;
         page-break-after: avoid;
       }
+      .keep { break-inside: avoid; page-break-inside: avoid; }
       .fields { display: flex; flex-wrap: wrap; }
       .field { width: 50%; padding-right: 10px; margin-bottom: 10px; }
       .field-label { font-size: 7pt; font-weight: bold; color: #64748b; }
@@ -364,20 +400,16 @@ export async function buildUsgReportPdfHtml(
     </div>
     <hr class="divider" />
 
-    ${heading('Identificação do paciente')}
-    <div class="fields">${fieldsHtml}</div>
+    ${keep(heading('Identificação do paciente'), `<div class="fields">${fieldsHtml}</div>`)}
 
-    ${heading('Procedimentos realizados')}
-    <div class="procedure">
-      <div class="procedure-code">${esc(USG_TRANSVAGINAL_SIGTAP.code)}</div>
-      <div>${escUpper(USG_TRANSVAGINAL_SIGTAP.name)}</div>
-    </div>
+    ${keep(
+      heading('Procedimentos realizados'),
+      `<div class="procedure"><div class="procedure-code">${esc(USG_TRANSVAGINAL_SIGTAP.code)}</div><div>${escUpper(USG_TRANSVAGINAL_SIGTAP.name)}</div></div>`,
+    )}
 
-    ${heading('Achados / Descrição')}
-    ${paragraph(USG_TRANSVAGINAL_TITLE, true)}
+    ${keep(heading('Achados / Descrição'), paragraph(USG_TRANSVAGINAL_TITLE, true))}
     <div class="gap"></div>
     ${techniqueHtml}
-    ${label('Análise:')}
     ${analysisHtml}
     ${opinionHtml}
 

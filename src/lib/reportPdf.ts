@@ -105,23 +105,47 @@ export async function buildReportPdfBlob(
   const contentWidth = pageWidth - MARGIN_X * 2;
   let y = 50;
 
+  // Título de seção pendente: só é desenhado junto com o primeiro bloco da seção
+  // (no ensureSpace desse bloco). Se o título e o primeiro bloco não cabem juntos, os
+  // dois vão para a página seguinte — o título nunca fica sozinho no fim da página.
+  const HEADING_HEIGHT = 16;
+  let pendingHeading: string | null = null;
+
   function ensureSpace(minHeight: number) {
-    if (y + minHeight > PAGE_BOTTOM) {
+    const headingHeight = pendingHeading ? HEADING_HEIGHT : 0;
+    if (y + headingHeight + minHeight > PAGE_BOTTOM) {
       doc.addPage();
       y = 50;
     }
+    if (pendingHeading) {
+      const text = pendingHeading;
+      pendingHeading = null;
+      drawHeading(text);
+    }
   }
 
-  function heading(text: string) {
-    ensureSpace(24);
+  function drawHeading(text: string) {
+    // Quem chamou o ensureSpace já escolheu fonte e cor do próprio bloco: devolve no fim.
+    const font = doc.getFont();
+    const fontSize = doc.getFontSize();
+    const textColor = doc.getTextColor();
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(8, 145, 178);
     doc.text(text.toUpperCase(), MARGIN_X, y);
     doc.setDrawColor(165, 243, 252);
     doc.line(MARGIN_X, y + 3, pageWidth - MARGIN_X, y + 3);
-    y += 16;
+    y += HEADING_HEIGHT;
+    doc.setFont(font.fontName, font.fontStyle);
+    doc.setFontSize(fontSize);
+    doc.setTextColor(textColor);
+  }
+
+  function heading(text: string) {
+    // Seção anterior sem nenhum bloco: o título dela sai mesmo assim.
+    if (pendingHeading) ensureSpace(0);
     doc.setTextColor(30, 41, 59);
+    pendingHeading = text;
   }
 
   function line(label: string, value: string, columnX: number = MARGIN_X + 150) {
@@ -430,6 +454,13 @@ export async function buildReportPdfHtml(
     return `<p class="paragraph${muted ? ' muted' : ''}">${escaped}</p>`;
   }
 
+  // Seção: o título fica num bloco que não quebra (.keep) junto com o primeiro item,
+  // para nunca sobrar sozinho no fim da página. O resto da seção quebra normalmente.
+  function section(title: string, items: string[]): string {
+    const [first = '', ...rest] = items.filter(Boolean);
+    return `<div class="keep">${heading(title)}${first}</div>${rest.join('')}`;
+  }
+
   // Cabeçalho — logo (se houver) à esquerda, texto ao lado
   let logoImg = '';
   if (assets.logoUrl) {
@@ -447,7 +478,7 @@ export async function buildReportPdfHtml(
   const addressLine = [doctor.clinic_address, doctor.clinic_phone].filter(Boolean).join(' — ');
 
   // Dados do paciente
-  const patientLines = [
+  const patientItems = [
     line(tr('steps.patient.patientName'), report.patient_name),
     report.patient_birth_date
       ? line(tr('steps.patient.birthDate'), formatDateBR(report.patient_birth_date))
@@ -458,14 +489,12 @@ export async function buildReportPdfHtml(
       : '',
     line(tr('material'), report.material),
     line(tr('method'), report.method),
-  ]
-    .filter(Boolean)
-    .join('');
+  ];
 
   const extras = microscopyExtras(report, photoUrls.length, assets.photoSlots);
 
   const contextHtml = extras.contextLines.length
-    ? `${heading('Contexto clínico')}${extras.contextLines.map((l) => line(l.label, l.value)).join('')}`
+    ? section('Contexto clínico', extras.contextLines.map((l) => line(l.label, l.value)))
     : '';
 
   // Fotos dos campos, com legenda (campo e coloração)
@@ -484,7 +513,7 @@ export async function buildReportPdfHtml(
       }
     }
     if (photoImgs.length > 0) {
-      photosHtml = `${heading(tr('steps.photos.title'))}<div class="photo-row">${photoImgs.join('')}</div>`;
+      photosHtml = section(tr('steps.photos.title'), [`<div class="photo-row">${photoImgs.join('')}</div>`]);
     }
   }
 
@@ -495,9 +524,7 @@ export async function buildReportPdfHtml(
     value: report[field],
   })).filter((f) => f.value);
 
-  const findingsLines = findingsToShow
-    .map((f) => line(f.label, t(`findingLevels.${f.value}`)))
-    .join('');
+  const findingsItems = findingsToShow.map((f) => line(f.label, t(`findingLevels.${f.value}`)));
 
   const microscopicDescriptionHtml = report.microscopic_description
     ? paragraph(report.microscopic_description)
@@ -525,13 +552,13 @@ export async function buildReportPdfHtml(
     report.amsel_ph_value != null ? line(t('amsel.phValue'), String(report.amsel_ph_value)) : '';
 
   const extraScoresHtml = [
-    extras.dondersText ? `${heading('Vaginite aeróbia (Donders)')}${paragraph(extras.dondersText)}` : '',
-    extras.cibleyText ? `${heading('Vaginose citolítica (Cibley & Cibley)')}${paragraph(extras.cibleyText)}` : '',
+    extras.dondersText ? section('Vaginite aeróbia (Donders)', [paragraph(extras.dondersText)]) : '',
+    extras.cibleyText ? section('Vaginose citolítica (Cibley & Cibley)', [paragraph(extras.cibleyText)]) : '',
   ].join('');
 
   // Conclusão
   const conclusionHtml = report.conclusion
-    ? `${heading(tr('steps.conclusion.title'))}${paragraph(report.conclusion)}`
+    ? section(tr('steps.conclusion.title'), [paragraph(report.conclusion)])
     : '';
 
   // Assinatura no fim do laudo, centralizada (mesma regra do PDF da web).
@@ -552,7 +579,7 @@ export async function buildReportPdfHtml(
     </div>`;
 
   const bibliographicHtml = report.bibliographic_reference
-    ? `${heading(tr('steps.conclusion.bibliographicReference'))}${paragraph(report.bibliographic_reference, true)}`
+    ? section(tr('steps.conclusion.bibliographicReference'), [paragraph(report.bibliographic_reference, true)])
     : '';
 
   const footerText = escapeHtml(tr('revision', { number: report.revision_number }));
@@ -587,7 +614,10 @@ export async function buildReportPdfHtml(
         border-bottom: 1pt solid #a5f3fc;
         padding-bottom: 3px;
         margin: 16px 0 8px;
+        break-after: avoid;
+        page-break-after: avoid;
       }
+      .keep { break-inside: avoid; page-break-inside: avoid; }
       .line { font-size: 10pt; margin-bottom: 6px; }
       .line .label { color: #1e293b; margin-right: 6px; }
       .line .value { color: #1e293b; }
@@ -619,23 +649,17 @@ export async function buildReportPdfHtml(
     <hr class="divider" />
     <div class="title">Laudo de Microscopia Vaginal</div>
 
-    ${heading(tr('steps.patient.title'))}
-    ${patientLines}
+    ${section(tr('steps.patient.title'), patientItems)}
 
     ${contextHtml}
 
     ${photosHtml}
 
-    ${heading(tr('steps.findings.title'))}
-    ${findingsLines}
-    ${microscopicDescriptionHtml}
+    ${section(tr('steps.findings.title'), [...findingsItems, microscopicDescriptionHtml])}
 
-    ${heading(t('nugent.title'))}
-    ${nugentHtml}
+    ${section(t('nugent.title'), [nugentHtml])}
 
-    ${heading(t('amsel.title'))}
-    ${amselResultHtml}
-    ${amselPhHtml}
+    ${section(t('amsel.title'), [amselResultHtml, amselPhHtml])}
 
     ${extraScoresHtml}
 
