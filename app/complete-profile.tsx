@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { attachStoredUtmToCurrentUser } from '@/services/auth';
 import { updateProfile } from '@/services/profile';
 import { AppError } from '@/lib/errors';
 import { useAuth } from '@/hooks/useAuth';
@@ -41,6 +42,8 @@ export function CompleteProfileScreen() {
         rqe: rqe.trim() || null,
       });
       setDoctor(updated);
+      // Origem do cadastro pelo Google (utm_* do link); não bloqueia a navegação.
+      void attachStoredUtmToCurrentUser(user?.user_metadata);
       router.replace('/(tabs)/home');
     } catch (err) {
       setError(err instanceof AppError ? err.message : t('genericError'));

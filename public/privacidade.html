@@ -66,7 +66,7 @@ footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 14
 <header><div class="wrap"><a class="brand" href="/">MicroLaudo</a></div></header>
 <main class="wrap">
 <h1>Política de Privacidade do MicroLaudo</h1>
-<p><strong>Última atualização:</strong> 25 de novembro de 2026</p>
+<p><strong>Última atualização:</strong> 5 de dezembro de 2026</p>
 <p>Esta Política de Privacidade explica como o <strong>MicroLaudo</strong> (aplicativo para iOS, Android e versão web) coleta, usa, armazena, compartilha e elimina dados pessoais, em conformidade com a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018 — &quot;LGPD&quot;).</p>
 <p>Ao criar uma conta e usar o MicroLaudo, você declara que leu e compreendeu esta Política.</p>
 <nav class="toc" aria-label="Sumário"><strong>Sumário</strong><ol>
@@ -131,6 +131,7 @@ footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 14
 <tr><td>Quantidade de laudos usados no teste grátis</td><td>Gerado pelo uso do serviço</td></tr>
 <tr><td>Histórico de eventos de pagamento enviados pelo processador (ex.: pagamento confirmado, atrasado, estornado; valor, forma de pagamento e datas)</td><td>Recebido automaticamente do processador de pagamentos</td></tr>
 <tr><td>Registros de auditoria (ex.: laudo finalizado, laudo editado, conta excluída), com data e hora</td><td>Gerados automaticamente pelo uso</td></tr>
+<tr><td>Origem do cadastro: os parâmetros de campanha do link por onde você chegou ao site (utm_source, utm_medium, utm_campaign e utm_content — por exemplo, &quot;instagram&quot;), quando o link os tiver</td><td>Lidos do endereço do link pelo seu navegador (versão web) e gravados com a sua conta quando você se cadastra</td></tr>
 </tbody>
 </table></div>
 <p><strong>CPF ou CNPJ para cobrança:</strong> ao assinar, pedimos o CPF ou CNPJ do titular da assinatura, exigido pelo processador de pagamentos e para a emissão da nota fiscal. Esse número é repassado diretamente ao processador (Asaas) e <strong>não fica armazenado no banco de dados do MicroLaudo</strong>.</p>
@@ -152,6 +153,7 @@ footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 14
 <h3 id="4-3-o-que-nao-coletamos">4.3 O que <strong>não</strong> coletamos</h3>
 <ul>
 <li>Não usamos ferramentas de análise de uso (<em>analytics</em>), rastreamento de publicidade ou anúncios.</li>
+<li>A origem do cadastro (item 4.1) fica só com o MicroLaudo: não a compartilhamos com redes sociais, anunciantes ou ferramentas de terceiros, e ela não serve para acompanhar você em outros sites. Identificadores de clique que as redes sociais acrescentam ao link (como o <em>fbclid</em> do Instagram e do Facebook) são descartados e não são guardados.</li>
 <li>Não acessamos sua localização, contatos ou microfone.</li>
 <li>A câmera e a galeria são acessadas <strong>apenas</strong> quando você escolhe fotografar ou anexar a imagem de uma lâmina ou enviar seu logotipo/assinatura.</li>
 <li>Não recebemos nem armazenamos dados de cartão de crédito (ver seção 9).</li>
@@ -181,6 +183,7 @@ footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 14
 <tr><td>Proteger a plataforma contra abuso e acesso automatizado (CAPTCHA)</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
 <tr><td>Manter registros de auditoria para segurança, rastreabilidade de alterações em laudos e defesa em processos</td><td>Exercício regular de direitos (art. 7º, VI) e legítimo interesse (art. 7º, IX)</td></tr>
 <tr><td>Enviar comunicações operacionais (confirmação de cadastro, recuperação de senha, avisos sobre o serviço)</td><td>Execução de contrato (art. 7º, V)</td></tr>
+<tr><td>Saber, em números totais, por quais canais de divulgação (ex.: Instagram, WhatsApp) os médicos chegam ao cadastro, para decidir onde divulgar o MicroLaudo (origem do cadastro, item 4.1)</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
 <tr><td>Cumprir obrigações legais e regulatórias e atender autoridades</td><td>Cumprimento de obrigação legal (art. 7º, II)</td></tr>
 </tbody>
 </table></div>
@@ -281,6 +284,7 @@ footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 14
 <ul>
 <li><strong>Aplicativo (iOS/Android):</strong> a sessão de login fica no armazenamento seguro do sistema.</li>
 <li><strong>Versão web:</strong> a sessão de login fica no armazenamento local do navegador (<em>localStorage</em>), necessário para manter você conectado. O verificador anti-robô da Cloudflare (Turnstile) pode usar dados técnicos do navegador estritamente para distinguir pessoas de robôs.</li>
+<li><strong>Origem do cadastro (versão web):</strong> se você chegou ao site por um link com parâmetros de campanha (utm_source, utm_medium, utm_campaign e utm_content), eles ficam guardados no <em>localStorage</em> do seu navegador até você criar a conta; então são gravados com o seu cadastro e apagados do navegador. Não é cookie, não é enviado a terceiros e não acompanha você em outros sites. Se você não criar a conta, esses parâmetros ficam só no seu navegador e saem quando você limpa os dados do site.</li>
 <li><strong>Estatística de visitas (versão web):</strong> usamos o Cloudflare Web Analytics para contar visitas e medir o tempo de carregamento das páginas. Ele não usa cookies, não identifica quem visita e não acompanha você em outros sites; recebe apenas dados técnicos da visita (página, navegador, país aproximado). Não envolve nenhum dado de Paciente.</li>
 </ul>
 <h2 id="15-encarregado-pelo-tratamento-de-dados-pessoais-dpo">15. Encarregado pelo tratamento de dados pessoais (DPO)</h2>
