@@ -33,7 +33,13 @@
     "nextMonth": "Next month",
     "month": "Month",
     "year": "Year",
-    "gridHint": "Calendar. Arrow keys change the day, Page Up and Page Down change the month, Enter confirms."
+    "gridHint": "Calendar. Arrow keys change the day, Page Up and Page Down change the month, Enter confirms.",
+    "openCalendar": "Open calendar",
+    "typeHint": "Type only the digits, for example 17051990, or use the calendar.",
+    "invalidDate": "This date does not exist.",
+    "afterMax": "The date cannot be after {{date}}.",
+    "beforeMin": "The date cannot be before {{date}}.",
+    "desktopGridHint": "Calendar. Arrow keys change the day, Page Up and Page Down change the month (with Shift, the year), Enter selects, Esc closes."
   },
   "auth": {
     "email": "Email",

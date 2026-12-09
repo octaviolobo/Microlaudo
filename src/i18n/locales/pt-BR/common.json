@@ -33,7 +33,13 @@
     "nextMonth": "Próximo mês",
     "month": "Mês",
     "year": "Ano",
-    "gridHint": "Calendário. Setas mudam o dia, Page Up e Page Down mudam o mês, Enter conclui."
+    "gridHint": "Calendário. Setas mudam o dia, Page Up e Page Down mudam o mês, Enter conclui.",
+    "openCalendar": "Abrir calendário",
+    "typeHint": "Digite só os números, por exemplo 17051990, ou use o calendário.",
+    "invalidDate": "Essa data não existe.",
+    "afterMax": "A data não pode ser depois de {{date}}.",
+    "beforeMin": "A data não pode ser antes de {{date}}.",
+    "desktopGridHint": "Calendário. Setas mudam o dia, Page Up e Page Down mudam o mês (com Shift, o ano), Enter escolhe, Esc fecha."
   },
   "auth": {
     "email": "E-mail",

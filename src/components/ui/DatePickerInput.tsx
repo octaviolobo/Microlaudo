@@ -15,7 +15,9 @@ import { useTranslation } from 'react-i18next';
 import { Colors, Typography, Spacing, Radius, TouchTarget } from '@/constants/theme';
 import { clampIsoDate, formatDateBR, isoToday, isoToLocalDate, localDateToIso } from '@/lib/date';
 import { isWithinRange } from '@/lib/calendar';
+import { useDesktopWeb } from '@/hooks/useDesktopWeb';
 
+import { DesktopDatePicker } from './DesktopDatePicker';
 import { InlineCalendar } from './InlineCalendar';
 
 type DatePickerInputProps = {
@@ -34,8 +36,17 @@ type DatePickerInputProps = {
 // a data só vai para o formulário ao concluir. Formato salvo: "AAAA-MM-DD".
 // - iPhone: calendário nativo da Apple (UIDatePicker "inline": grade do mês, setas e
 //   o toque em "mês ano" abre as rodas de mês e ano).
-// - Web e Android: InlineCalendar, com o mesmo comportamento do inline do iOS.
-export function DatePickerInput({
+// - Web no celular/tablet (toque ou tela estreita) e Android: InlineCalendar, com o
+//   mesmo comportamento do inline do iOS.
+// - Web no computador (mouse e tela larga): DesktopDatePicker, campo digitável com o
+//   calendário em popover logo abaixo. Troca ao vivo se a janela mudar de tamanho.
+export function DatePickerInput(props: DatePickerInputProps) {
+  const desktop = useDesktopWeb();
+  if (desktop) return <DesktopDatePicker {...props} />;
+  return <TouchDatePicker {...props} />;
+}
+
+function TouchDatePicker({
   value,
   onChange,
   label,
