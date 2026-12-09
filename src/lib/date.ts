@@ -73,3 +73,26 @@ export function formatDateTimeLongBR(date: Date): string {
   const mm = String(date.getMinutes()).padStart(2, '0');
   return `${date.getDate()} de ${MONTHS_PT[date.getMonth()]} de ${date.getFullYear()} às ${hh}:${mm}`;
 }
+
+// ─── Data digitada (campo de data da web no computador) ───────────────────────
+// O médico digita só os números; a máscara põe os traços: "17051990" → "17-05-1990".
+// Aceita "/" ou "-" colados de outro lugar (só os dígitos importam).
+export function maskBRDateInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+}
+
+// "DD-MM-AAAA" (ou com "/") → "AAAA-MM-DD"; null se incompleta ou se o dia não
+// existe (31-02, 29-02 fora de ano bissexto, mês 13…).
+export function parseBRDateInput(text: string): string | null {
+  const match = /^(\d{2})[-/](\d{2})[-/](\d{4})$/.exec(text.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const year = Number(match[3]);
+  if (year < 1000 || month < 0 || month > 11 || day < 1) return null;
+  if (day > daysInMonth(year, month)) return null;
+  return toISODate(year, month, day);
+}

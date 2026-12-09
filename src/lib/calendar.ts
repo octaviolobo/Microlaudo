@@ -111,3 +111,52 @@ export function applyCalendarKey(
   const next = 'days' in action ? addDaysIso(base, action.days) : addMonthsIso(base, action.months);
   return clampIsoDate(next, minimum, maximum);
 }
+
+export type FullMonthCell = { iso: string; day: number; inMonth: boolean };
+
+/**
+ * Grade fixa de 6 semanas (42 casas, domingo primeiro) do calendário da web no
+ * computador: os dias do mês anterior e do seguinte preenchem as pontas (em cinza),
+ * e a altura do popover não pula ao trocar de mês.
+ */
+export function monthGrid(year: number, month: number): FullMonthCell[][] {
+  const lead = firstWeekdayOfMonth(year, month);
+  const cells: FullMonthCell[] = [];
+  for (let i = 0; i < 42; i += 1) {
+    const date = new Date(year, month, 1 - lead + i);
+    cells.push({
+      iso: localDateToIso(date),
+      day: date.getDate(),
+      inMonth: date.getMonth() === month,
+    });
+  }
+  const weeks: FullMonthCell[][] = [];
+  for (let i = 0; i < 42; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
+/** Teclado no calendário do computador: além das setas, Home/End vão ao início/fim da semana. */
+export function desktopCalendarKeyAction(
+  key: string,
+  shiftKey: boolean,
+): { days: number } | { months: number } | { select: true } | null {
+  switch (key) {
+    case 'ArrowLeft':
+      return { days: -1 };
+    case 'ArrowRight':
+      return { days: 1 };
+    case 'ArrowUp':
+      return { days: -7 };
+    case 'ArrowDown':
+      return { days: 7 };
+    case 'PageUp':
+      return shiftKey ? { months: -12 } : { months: -1 };
+    case 'PageDown':
+      return shiftKey ? { months: 12 } : { months: 1 };
+    case 'Enter':
+    case ' ':
+      return { select: true };
+    default:
+      return null;
+  }
+}

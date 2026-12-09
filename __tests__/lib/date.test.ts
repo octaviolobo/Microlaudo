@@ -8,6 +8,8 @@ import {
   isoToday,
   isoToLocalDate,
   localDateToIso,
+  maskBRDateInput,
+  parseBRDateInput,
   parseISODate,
   toISODate,
 } from '@/lib/date';
@@ -203,5 +205,36 @@ describe('clampIsoDate', () => {
     expect(clampIsoDate('2026-12-05', undefined, '2026-01-31')).toBe('2026-01-31');
     expect(clampIsoDate('1900-01-01', '1920-01-01')).toBe('1920-01-01');
     expect(clampIsoDate('2000-06-15', '1920-01-01', '2026-12-05')).toBe('2000-06-15');
+  });
+});
+
+describe('maskBRDateInput', () => {
+  it('põe os traços enquanto o médico digita', () => {
+    expect(maskBRDateInput('1')).toBe('1');
+    expect(maskBRDateInput('170')).toBe('17-0');
+    expect(maskBRDateInput('17051')).toBe('17-05-1');
+    expect(maskBRDateInput('17051990')).toBe('17-05-1990');
+  });
+
+  it('aceita data colada com barra e ignora dígitos a mais', () => {
+    expect(maskBRDateInput('17/05/1990')).toBe('17-05-1990');
+    expect(maskBRDateInput('170519901')).toBe('17-05-1990');
+    expect(maskBRDateInput('')).toBe('');
+  });
+});
+
+describe('parseBRDateInput', () => {
+  it('converte DD-MM-AAAA e DD/MM/AAAA para AAAA-MM-DD', () => {
+    expect(parseBRDateInput('17-05-1990')).toBe('1990-05-17');
+    expect(parseBRDateInput('01/12/2026')).toBe('2026-12-01');
+  });
+
+  it('recusa data incompleta ou que não existe', () => {
+    expect(parseBRDateInput('17-05-19')).toBeNull();
+    expect(parseBRDateInput('31-02-2026')).toBeNull();
+    expect(parseBRDateInput('29-02-2027')).toBeNull();
+    expect(parseBRDateInput('29-02-2028')).toBe('2028-02-29');
+    expect(parseBRDateInput('10-13-2026')).toBeNull();
+    expect(parseBRDateInput('00-05-2026')).toBeNull();
   });
 });
